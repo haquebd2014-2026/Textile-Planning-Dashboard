@@ -3922,7 +3922,8 @@ const CONVERTER_PERMISSION_KEYS=[
   'converter_upload_03','converter_download_03',
   'converter_upload_07','converter_download_07',
   'converter_upload_08','converter_download_08',
-  'converter_upload_10','converter_download_10'
+  'converter_upload_10','converter_download_10',
+  'converter_close_upload_01','converter_close_upload_02','converter_close_upload_03','converter_close_download'
 ];
 const DEFAULT_PERMISSIONS={
   overview:true,dyeing:true,knitting:true,finishing:true,delivery:true,yarn:true,chemical:true,etl:true,
@@ -3936,6 +3937,7 @@ const DEFAULT_PERMISSIONS={
   converter_upload_07:false,converter_download_07:false,
   converter_upload_08:false,converter_download_08:false,
   converter_upload_10:false,converter_download_10:false,
+  converter_close_upload_01:false,converter_close_upload_02:false,converter_close_upload_03:false,converter_close_download:false,
   users:false
 };
 const state={
@@ -6265,6 +6267,12 @@ const USER_PERMISSION_GROUPS=[
 
     ['converter_upload_10','Upload 10 — Column Extractor','Allow any Excel file to be opened in Column Extractor'],
     ['converter_download_10','Download 10 — Extracted File','Allow Column Extractor XLSB/XLSX/CSV download']
+  ]},
+  {key:'converter_close',title:'Converter Studio — Close Order GMT & Delivery Status',icon:'CO',desc:'Requires Converter Studio Access. All three upload permissions and output permission are independently controlled.',items:[
+    ['converter_close_upload_01','Close Order · Upload 01 — PMC Monitoring','Allow extracted PMC monitoring file'],
+    ['converter_close_upload_02','Close Order · Upload 02 — T&A','Allow T&A source file'],
+    ['converter_close_upload_03','Close Order · Upload 03 — FFS Delivery','Allow FFS delivery source file'],
+    ['converter_close_download','Close Order · Download output','Allow XLSB and XLSX output']
   ]}
 ];
 const USER_PERMISSION_PRESETS={
@@ -8594,8 +8602,16 @@ const CONVERTER_TOOLS=[
     label:'Production Data Consolidation',
     short:'Production Converter',
     description:'Predefined textile production consolidation, extraction and lightweight binary export.',
-    src:'converter_studio.html',
+    src:'converter_studio.html?tool=production_data',
     badge:'LIVE'
+  },
+  {
+    id:'close_order',
+    label:'Close Order GMT & Delivery Status',
+    short:'Close Order Converter',
+    description:'Join PMC, T&A and FFS files into the Order Closure Updates source workbook.',
+    src:'converter_studio.html?tool=close_order',
+    badge:'3 FILES'
   }
 ];
 
@@ -8657,7 +8673,7 @@ function renderConverterStudio(){
         <div class="converter-workspace-head">
           <div><span>${esc(tool.short||tool.label)}</span><b>${esc(tool.label)}</b></div>
           <div class="converter-session-pills">
-            <span>⚡ Quick Upload</span><span>◫ Web Worker</span><span>⬇ Binary .XLSB</span><span>⊘ No Persistence</span><span>🔐 Permission Controlled</span>
+            ${tool.id==='close_order'?'<span>3-source consolidation</span>':'<span>⚡ Quick Upload</span>'}<span>◫ Web Worker</span><span>⬇ Binary .XLSB</span><span>⊘ No Persistence</span><span>🔐 Permission Controlled</span>
           </div>
         </div>
         <iframe id="converterFrame"
@@ -8675,7 +8691,7 @@ function renderConverterStudio(){
 
   $$('.converter-tool-btn[data-converter-tool]').forEach(btn=>btn.onclick=()=>{
     const id=btn.dataset.converterTool;
-    if(!CONVERTER_TOOLS.some(x=>x.id===id))return;
+    if(!CONVERTER_TOOLS.some(x=>x.id===id)||state.converterUI.tool===id)return;
     state.converterUI.tool=id;
     renderConverterStudio()
   })
