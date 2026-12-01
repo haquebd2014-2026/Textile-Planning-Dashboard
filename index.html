@@ -6720,8 +6720,23 @@ function dailyMonthDaysFor(metric){
   return setup.configured?setup.consider:fallback
 }
 
-/* v79: align actuals and target to the same selected Report Date.
-   Days Setup itself (including closed-month rules) remains unchanged. */
+/* v80: final reports for a closed month use the entire monthly target.
+   Earlier selected dates remain historical as-of reports. Days Setup still
+   controls actual working-day averages; it does not reduce the final target. */
+function dailyIsFinalReport(){
+  const f=state.dailySummaryFilters||{},key=f.month,report=f.reportDate;
+  if(!key||!report||dailyMonthKey(report)!==key)return false;
+  const day=dailyDateParts(report);if(!day)return false;
+  if(day.getDate()===dailyDaysInMonth(key))return true;
+  if(key>=monthlyTargetPeriod())return false;
+  // The latest available report of a completed month is the month-end view,
+  // even if the last calendar day has no source row (e.g. a holiday).
+  return dailySummaryRows().some(r=>r.Date===report)&&!dailySummaryRows().some(r=>dailyMonthKey(r.Date)===key&&r.Date>report)
+}
+function dailyTillTarget(monthlyTarget,dailyTarget,daysGone){
+  return dailyIsFinalReport()?monthlyTarget:dailyTarget*daysGone
+}
+/* v79 as-of elapsed-day calculation retained for working-day averages. */
 function dailyReportGoneDays(metric){
   const f=state.dailySummaryFilters,key=f.month,report=f.reportDate;
   if(!key||!report||dailyMonthKey(report)!==key)return 0;
@@ -6786,17 +6801,17 @@ function dailyMetricSummary(metric){
   const rows=dailyRowsThroughReport(),report=dailyReportRow(),daysGone=dailyGoneDaysFor(metric),basis=dailyMonthDaysFor(metric),
         approved=monthlyTargetSaved(metric,state.dailySummaryFilters.month),monthlyTarget=approved??dailyTargetOverride(metric)*basis,
         dailyTarget=approved===null?dailyTargetOverride(metric):(basis>0?approved/basis:0),
-        achieved=dailySumMetric(rows,metric)/1000,tillTarget=dailyTarget*daysGone,tillAvg=daysGone?achieved/daysGone:null,
+        achieved=dailySumMetric(rows,metric)/1000,tillTarget=dailyTillTarget(monthlyTarget,dailyTarget,daysGone),tillAvg=daysGone?achieved/daysGone:null,
         selected=dailyMetricValue(report,metric)/1000,deficit=tillTarget-achieved,
-        daysLeft=approved!==null&&state.dailySummaryFilters.month<monthlyTargetPeriod()?monthlyTargetDaysLeft(metric,state.dailySummaryFilters.month,basis,daysGone):Math.max(0,basis-daysGone),
+        daysLeft=(dailyIsFinalReport()||state.dailySummaryFilters.month<monthlyTargetPeriod())?0:Math.max(0,basis-daysGone),
         nowRequired=daysLeft?Math.max(0,(monthlyTarget-achieved)/daysLeft):null,
         {pace,status}=dailyAchievementStatus(achieved,tillTarget,rows.length);
   return{...metric,dailyTarget,basis,monthlyTarget,achieved,tillTarget,tillAvg,selected,deficit,daysGone,daysLeft,nowRequired,pace,status}
 }
 function dailyAchievementStatus(achieved,tillTarget,rowCount){
   const pace=rowCount>0&&Number.isFinite(achieved)&&Number.isFinite(tillTarget)&&tillTarget>0?achieved/tillTarget:null;
-  // Use the unrounded ratio for the existing status thresholds.
-  const status=pace===null?'nodata':pace>=1?'ontrack':pace>=.9?'watch':'critical';
+  // Daily Summary thresholds from the expected month-end report (v80).
+  const status=pace===null?'nodata':pace>=1?'ontrack':pace>=.8?'watch':'critical';
   return{pace,status}
 }
 function dailyAchievementText(pace){return Number.isFinite(pace)?(pace*100).toFixed(1)+'%':'—'}
@@ -6813,7 +6828,8 @@ function dailyTopStatus(top){
         targetMetric=monthlyTargetTopics().find(t=>t.key==='dyeing'),
         info=monthlyTargetDayInfo(targetMetric,key),daysGone=dailyReportGoneDays(targetMetric),
         approved=monthlyTargetSaved(top,key),targetRate=approved===null?top.target:(info.consider>0?approved/info.consider:0),
-        achieved=rows.reduce((a,r)=>a+(top.value(r)||0),0)/1000,tillTarget=targetRate*daysGone,
+        monthlyTarget=approved??top.target*info.consider,
+        achieved=rows.reduce((a,r)=>a+(top.value(r)||0),0)/1000,tillTarget=dailyTillTarget(monthlyTarget,targetRate,daysGone),
         today=(top.value(report||{})||0)/1000,{pace,status}=dailyAchievementStatus(achieved,tillTarget,rows.length);
   return{...top,achieved,tillTarget,pace,today,status,daysGone}
 }
