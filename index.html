@@ -2176,8 +2176,10 @@ body.dark-mode .lock-event-only tbody tr.meeting-selected td{background:#695c18!
 .daily-summary-table td{padding:6px 6px;font-size:9px;border-bottom:1px solid #e8eeeb;text-align:right}
 .daily-summary-table td:first-child{text-align:left;font-weight:700;color:#29463d;padding-left:10px}
 .daily-summary-table tbody tr:nth-child(even){background:rgba(19,85,68,.025)}
-.daily-summary-table .status-cell{text-align:center}
-.daily-summary-table .daily-achievement-pct{display:block;margin-top:2px;font-weight:800;font-size:inherit;line-height:1.2;font-variant-numeric:tabular-nums}
+/* v81: status and achievement share one line in live table and snapshot clone. */
+.daily-summary-table .status-cell{text-align:center;white-space:nowrap}
+.daily-summary-table .status-cell .daily-badge{display:inline-block;vertical-align:middle;white-space:nowrap}
+.daily-summary-table .daily-achievement-pct{display:inline-block;margin:0 0 0 6px;vertical-align:middle;font-weight:800;font-size:inherit;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
 .daily-summary-table .negative{color:#d53428;font-weight:800}
 .daily-summary-table .positive{color:#087252;font-weight:800}
 .daily-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;font-size:7.6px;font-weight:900}
