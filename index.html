@@ -2177,6 +2177,7 @@ body.dark-mode .lock-event-only tbody tr.meeting-selected td{background:#695c18!
 .daily-summary-table td:first-child{text-align:left;font-weight:700;color:#29463d;padding-left:10px}
 .daily-summary-table tbody tr:nth-child(even){background:rgba(19,85,68,.025)}
 .daily-summary-table .status-cell{text-align:center}
+.daily-summary-table .daily-achievement-pct{display:block;margin-top:2px;font-weight:800;font-size:inherit;line-height:1.2;font-variant-numeric:tabular-nums}
 .daily-summary-table .negative{color:#d53428;font-weight:800}
 .daily-summary-table .positive{color:#087252;font-weight:800}
 .daily-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;font-size:7.6px;font-weight:900}
@@ -6719,11 +6720,23 @@ function dailyMonthDaysFor(metric){
   return setup.configured?setup.consider:fallback
 }
 
+/* v79: align actuals and target to the same selected Report Date.
+   Days Setup itself (including closed-month rules) remains unchanged. */
+function dailyReportGoneDays(metric){
+  const f=state.dailySummaryFilters,key=f.month,report=f.reportDate;
+  if(!key||!report||dailyMonthKey(report)!==key)return 0;
+  const info=monthlyTargetDayInfo(metric,key),[y,m]=key.split('-').map(Number);
+  const day=dailyDateParts(report);if(!day)return 0;
+  if(info.rule){
+    const calc=daysSetupCalcRule(info.rule,y,m);
+    // Never exceed the configured elapsed days or the selected date's elapsed days.
+    return Math.max(0,Math.min(calc.gone,info.consider,day.getDate()-calc.adjust));
+  }
+  return Math.max(0,Math.min(info.consider,dailyNonFridayDays(key+'-01',report)))
+}
 function dailyGoneDaysFor(metric){
   dailySummaryEnsureFilters();
-  const fallback=dailyAutoWorkingDays(),key=state.dailySummaryFilters.month;
-  const setup=daysSetupBasis('daily_summary',metric.label,{fallbackGone:fallback,monthKey:key});
-  return setup.configured?setup.gone:fallback
+  return dailyReportGoneDays(metric)
 }
 function dailyWorkingDayInputs(){
   dailySummaryEnsureFilters();
@@ -6774,37 +6787,45 @@ function dailyMetricSummary(metric){
         approved=monthlyTargetSaved(metric,state.dailySummaryFilters.month),monthlyTarget=approved??dailyTargetOverride(metric)*basis,
         dailyTarget=approved===null?dailyTargetOverride(metric):(basis>0?approved/basis:0),
         achieved=dailySumMetric(rows,metric)/1000,tillTarget=dailyTarget*daysGone,tillAvg=daysGone?achieved/daysGone:null,
-        selected=dailyMetricValue(report,metric)/1000,deficit=tillTarget-achieved,daysLeft=approved!==null?monthlyTargetDaysLeft(metric,state.dailySummaryFilters.month,basis,daysGone):Math.max(0,basis-daysGone),
-        nowRequired=daysLeft?Math.max(0,(monthlyTarget-achieved)/daysLeft):null,pace=tillTarget>0?achieved/tillTarget:null,
-        status=!rows.length||pace===null?'nodata':pace>=1?'ontrack':pace>=.9?'watch':'critical';
+        selected=dailyMetricValue(report,metric)/1000,deficit=tillTarget-achieved,
+        daysLeft=approved!==null&&state.dailySummaryFilters.month<monthlyTargetPeriod()?monthlyTargetDaysLeft(metric,state.dailySummaryFilters.month,basis,daysGone):Math.max(0,basis-daysGone),
+        nowRequired=daysLeft?Math.max(0,(monthlyTarget-achieved)/daysLeft):null,
+        {pace,status}=dailyAchievementStatus(achieved,tillTarget,rows.length);
   return{...metric,dailyTarget,basis,monthlyTarget,achieved,tillTarget,tillAvg,selected,deficit,daysGone,daysLeft,nowRequired,pace,status}
 }
+function dailyAchievementStatus(achieved,tillTarget,rowCount){
+  const pace=rowCount>0&&Number.isFinite(achieved)&&Number.isFinite(tillTarget)&&tillTarget>0?achieved/tillTarget:null;
+  // Use the unrounded ratio for the existing status thresholds.
+  const status=pace===null?'nodata':pace>=1?'ontrack':pace>=.9?'watch':'critical';
+  return{pace,status}
+}
+function dailyAchievementText(pace){return Number.isFinite(pace)?(pace*100).toFixed(1)+'%':'—'}
 function dailyStatusLabel(s){return s==='ontrack'?'On Track':s==='watch'?'Watch':s==='critical'?'Critical':'No Data'}
 
 
 
 function dailyTopStatus(top){
-  const rows=dailyRowsThroughReport(),report=dailyReportRow(),
-        metricKey=top.key==='dyeing'?'efl':top.key,
-        metric=DAILY_SUMMARY_TARGETS.find(x=>x.key===metricKey),
-        daysGone=metric?dailyGoneDaysFor(metric):dailyAutoWorkingDays(),
-        approved=monthlyTargetSaved(top,state.dailySummaryFilters.month),
-        targetInfo=approved!==null?monthlyTargetDayInfo(top.key==='dyeing'?monthlyTargetTopics().find(t=>t.key==='dyeing'):metric,state.dailySummaryFilters.month):null,
-        targetRate=approved===null?top.target:(targetInfo.consider>0?approved/targetInfo.consider:0),
-        targetGone=approved!==null&&targetInfo.rule?daysSetupCalcRule(targetInfo.rule,...state.dailySummaryFilters.month.split('-').map(Number)).gone:daysGone,
-        achieved=rows.reduce((a,r)=>a+(top.value(r)||0),0)/1000,tillTarget=targetRate*targetGone,pace=tillTarget>0?achieved/tillTarget:null,
-        today=(top.value(report||{})||0)/1000,status=!rows.length||pace===null?'nodata':pace>=1?'ontrack':pace>=.9?'watch':'critical';
+  // The shared KPI cards use exactly the same target and ratio as their table rows.
+  const metric=DAILY_SUMMARY_TARGETS.find(x=>x.key===top.key);
+  if(metric){const x=dailyMetricSummary(metric);return{...top,achieved:x.achieved,tillTarget:x.tillTarget,pace:x.pace,today:x.selected,status:x.status,daysGone:x.daysGone}}
+  // In-house Dyeing retains its independent monthly target / existing fallback.
+  const rows=dailyRowsThroughReport(),report=dailyReportRow(),key=state.dailySummaryFilters.month,
+        targetMetric=monthlyTargetTopics().find(t=>t.key==='dyeing'),
+        info=monthlyTargetDayInfo(targetMetric,key),daysGone=dailyReportGoneDays(targetMetric),
+        approved=monthlyTargetSaved(top,key),targetRate=approved===null?top.target:(info.consider>0?approved/info.consider:0),
+        achieved=rows.reduce((a,r)=>a+(top.value(r)||0),0)/1000,tillTarget=targetRate*daysGone,
+        today=(top.value(report||{})||0)/1000,{pace,status}=dailyAchievementStatus(achieved,tillTarget,rows.length);
   return{...top,achieved,tillTarget,pace,today,status,daysGone}
 }
 function dailyStatusCard(x){
   return`<div class="daily-status-card ${x.status}"><div class="title">${esc(x.label)}</div><div class="body">
     <div class="today">${fmt1(x.today)} <small>T today</small></div>
-    <div class="pace">${dailyStatusLabel(x.status)} • Achieved ${x.pace===null?'—':(x.pace*100).toFixed(0)+'%'}</div>
+    <div class="pace">${dailyStatusLabel(x.status)} • Achieved ${dailyAchievementText(x.pace)}</div>
   </div></div>`
 }
 
 function dailyMiniCard(label,value,metricSummary){
-  const achieved=metricSummary?.pace===null||metricSummary?.pace===undefined?'—':`${(metricSummary.pace*100).toFixed(0)}%`,
+  const achieved=dailyAchievementText(metricSummary?.pace),
         status=metricSummary?dailyStatusLabel(metricSummary.status):'—',cls=metricSummary?.status||'nodata';
   return`<div class="daily-mini-card ${cls}">
     <div class="label">${esc(label)}</div>
@@ -6823,11 +6844,11 @@ function dailyReportDateLabel(){
 function dailySummaryTable(){
   const items=DAILY_SUMMARY_TARGETS.map(dailyMetricSummary),reportLabel=dailyReportDateLabel();
   return`<div class="daily-table-card"><div class="table-wrap"><table class="daily-summary-table"><thead><tr>
-      <th>Topics</th><th>Target<br>[Ton]</th><th>MTD Achieved<br>[Ton]</th><th>MTD Avg<br>[Ton]</th><th>${esc(reportLabel)}<br>[Ton]</th><th>Plan-to-Date Gap<br>[Ton]</th><th>Now Avg.<br>Required</th><th>Status</th>
+      <th>Topics</th><th>Target<br>[Ton]</th><th>MTD Achieved<br>[Ton]</th><th>MTD Avg<br>[Ton]</th><th>${esc(reportLabel)}<br>[Ton]</th><th>Plan-to-Date Gap<br>[Ton]</th><th>Now Avg.<br>Required</th><th>Status<br>Achieved %</th>
     </tr></thead><tbody>${items.map(x=>`<tr>
       <td>${esc(x.label)}</td><td>${fmt1(x.monthlyTarget)}</td><td>${fmt1(x.achieved)}</td><td>${fmt1(x.tillAvg)}</td><td class="${x.selected===0?'negative':''}">${fmt1(x.selected)}</td>
       <td class="${x.deficit>0?'negative':'positive'}">${x.deficit>0?fmt1(x.deficit):`+${fmt1(Math.abs(x.deficit))}`}</td><td>${fmt1(x.nowRequired)}</td>
-      <td class="status-cell"><span class="daily-badge ${x.status}">${dailyStatusLabel(x.status)}</span></td>
+      <td class="status-cell" title="Till-date achieved ${fmt1(x.achieved)} T / till-date target ${fmt1(x.tillTarget)} T"><span class="daily-badge ${x.status}">${dailyStatusLabel(x.status)}</span><span class="daily-achievement-pct">${dailyAchievementText(x.pace)}</span></td>
     </tr>`).join('')}</tbody></table></div></div>`
 }
 
@@ -6969,7 +6990,8 @@ function exportDailySummaryCSV(){
     Topic:x.label,'Month Days Considered':x.basis,'Working Days Gone':x.daysGone,'Target Ton':Number(x.monthlyTarget.toFixed(2)),
     'MTD Achieved Ton':Number(x.achieved.toFixed(2)),'MTD Avg Ton':x.tillAvg===null?'':Number(x.tillAvg.toFixed(2)),
     'Selected Day Ton':Number(x.selected.toFixed(2)),'Plan-to-Date Gap Ton':Number(x.deficit.toFixed(2)),
-    'Now Avg Required':x.nowRequired===null?'':Number(x.nowRequired.toFixed(2)),Status:dailyStatusLabel(x.status)
+    'Now Avg Required':x.nowRequired===null?'':Number(x.nowRequired.toFixed(2)),Status:dailyStatusLabel(x.status),
+    'Till Date Target Ton':Number(x.tillTarget.toFixed(2)),'Achieved %':x.pace===null?'':Number((x.pace*100).toFixed(2))
   }));
   const ws=XLSX.utils.json_to_sheet(out),csv=XLSX.utils.sheet_to_csv(ws),a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`Daily_Summary_${state.dailySummaryFilters.reportDate||new Date().toISOString().slice(0,10)}.csv`;a.click();URL.revokeObjectURL(a.href)
