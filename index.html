@@ -3695,6 +3695,10 @@ html.tpp-scroll-lock #app main.page{transform-origin:0 0;will-change:transform;t
 html.tpp-scroll-lock #app main.page.tpp-instant,#tpp-root.tpp-instant .tpp-panel,#tpp-root.tpp-instant #tpp-frame{transition:none!important}
 @media(prefers-reduced-motion:reduce){#tpp-root *,html.tpp-scroll-lock #app main.page{transition:none!important}}
 @media print{#tpp-root,#tpp-start{display:none!important}html.tpp-scroll-lock #app main.page{transform:none!important}html.tpp-scroll-lock{overflow:visible!important}}
+/* v78 Monthly Target Setup — scoped, no changes to existing dashboards */
+#content:has(.mt-page){display:block!important;width:100%}.mt-page{width:100%;font-size:13px;color:var(--text)}
+.mt-hero,.mt-panel{background:var(--card);border:1px solid var(--line);border-radius:10px}.mt-hero{padding:16px 20px;border-top:4px solid #087252;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.mt-kicker{font-size:10px;font-weight:800;letter-spacing:1.2px;color:#16866a}.mt-hero h2{font-size:25px;margin:3px 0}.mt-hero p{margin:0;color:var(--muted);font-size:12px}.mt-actions{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.mt-actions label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:11px}.mt-actions select,.mt-table input{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--card);color:var(--text);font:inherit}.mt-actions .btn{min-height:34px;font-size:11px}.mt-panel{margin-top:12px;overflow:hidden}.mt-head{padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.mt-head h3{margin:0 0 3px;font-size:17px}.mt-head small,.mt-table small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.mt-scroll{overflow:auto}.mt-table{width:100%;min-width:760px;border-collapse:collapse;font-size:13px}.mt-table th{background:#075d45;color:white;padding:10px;text-align:left;font-size:12px}.mt-table td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left}.mt-table input{width:155px;max-width:100%;font-weight:700;font-variant-numeric:tabular-nums}.mt-rate{font-weight:800;font-size:15px;color:#16866a}.mt-foot{padding:12px 16px;display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--muted)}#mtMessage{font-weight:700;color:var(--text)}.dark-mode .mt-rate,.dark-mode .mt-kicker{color:#6ed8b1}.mt-target-note{font-size:11px;margin-top:4px}.mt-target-note b{color:var(--text)}
+
 </style></head><body><div id="app" class="hidden"><div class="app-sticky-header"><div class="top-accent"></div><header class="header"><div class="header-left"><div class="brand-mark">TP</div><div><div class="brand-title">Textile Planning Dashboard</div><div class="brand-sub">Planning, Monitoring & Control</div></div></div><div class="header-actions"><div class="utility-tools"><button class="tool-btn stopwatch-btn" id="stopwatchBtn" title="Click to start/pause • Double-click to reset">⏱ <span id="stopwatchText">00:00</span></button><button class="tool-btn" id="fullscreenBtn" title="Enter full screen">⛶ Full</button><button class="tool-btn" id="tpp-start" type="button" hidden title="Present this live dashboard">▶ Present</button><button class="tool-btn" id="themeBtn" title="Switch dark/light mode">☾ Dark</button></div><span class="greeting" id="greeting">Good morning</span><button class="btn" id="exportBtn">Export CSV</button><button class="btn" id="signOutBtn">Sign out</button><button class="btn primary" id="refreshBtn">Refresh</button></div></header><nav class="nav">
   <button data-tab="daily_summary" class="main-nav-btn">Daily Summary</button>
   <div class="kpi-menu-wrap" id="kpiMenuWrap" data-days-menu-key="kpi">
@@ -3734,6 +3738,7 @@ html.tpp-scroll-lock #app main.page.tpp-instant,#tpp-root.tpp-instant .tpp-panel
     <div class="data-submenu" id="dataSubmenu">
       <button data-tab="data">Source Upload</button>
       <button data-tab="days_setup">Days Setup</button>
+      <button data-tab="target_setup">Target Setup</button>
     </div>
   </div>
   <button data-tab="order_closure" class="main-nav-btn hidden">Order Closure Updates</button>
@@ -3944,6 +3949,7 @@ const MENU_DEFS=[
   {key:'daily_summary',label:'Daily Summary'},
   {key:'data',label:'Data Management'},
   {key:'days_setup',label:'Days Setup'},
+  {key:'target_setup',label:'Target Setup'},
   {key:'converter',label:'Converter Studio'},
   {key:'order_closure',label:'Order Closure Updates'}
 ];
@@ -3963,7 +3969,7 @@ const CONVERTER_PERMISSION_KEYS=[
 const DEFAULT_PERMISSIONS={
   overview:true,dyeing:true,knitting:true,finishing:true,delivery:true,yarn:true,chemical:true,etl:true,
   ott_yarn:true,ott_knitting:true,ott_dyeing:true,ott_delivery:true,ott_lock:true,ott_booking:true,ott_overall:true,
-  lock_board:true,lock_event:true,daily_summary:true,data:false,days_setup:false,converter:false,order_closure:false,upload_order_closure:false,
+  lock_board:true,lock_event:true,daily_summary:true,data:false,days_setup:false,target_setup:false,converter:false,order_closure:false,upload_order_closure:false,
   upload_dyeing:false,upload_knitting:false,upload_finishing:false,upload_delivery:false,upload_yarn:false,upload_chemical:false,upload_etl:false,upload_targets:false,
   upload_ott_yarn:false,upload_ott_knitting:false,upload_ott_dyeing:false,upload_ott_delivery:false,upload_ott_lock:false,upload_lock_details:false,upload_pmc_urgent:false,upload_daily_summary:false,
   converter_upload_01:false,converter_download_01_urgent:false,converter_download_01_clean:false,
@@ -6205,7 +6211,7 @@ function applyMenuPermissions(){
 
   const dataWrap=$('#dataMenuWrap');
   const canDataStatus=p.data===true||DATA_UPLOAD_PERMISSION_KEYS.some(k=>p[k]===true);
-  if(dataWrap)dataWrap.classList.toggle('hidden',!(canDataStatus||p.days_setup===true));
+  if(dataWrap)dataWrap.classList.toggle('hidden',!(canDataStatus||p.days_setup===true||p.target_setup===true));
 
   const closureBtn=$('.nav>button[data-tab="order_closure"]');if(closureBtn)closureBtn.classList.toggle('hidden',p.order_closure!==true);
   const converterBtn=$('.nav>button[data-tab="converter"]');if(converterBtn)converterBtn.classList.toggle('hidden',p.converter!==true);
@@ -6221,6 +6227,7 @@ function applyMenuPermissions(){
     else if(canAccess('lock_event'))state.tab='lock_event';
     else if(canAccess('data'))state.tab='data';
     else if(canAccess('days_setup'))state.tab='days_setup';
+    else if(canAccess('target_setup'))state.tab='target_setup';
     else if(canAccess('order_closure'))state.tab='order_closure';
     else if(canAccess('converter'))state.tab='converter';
     else if(state.profile?.role==='admin')state.tab='users';
@@ -6258,6 +6265,7 @@ const USER_PERMISSION_GROUPS=[
   {key:'data_kpi',title:'Data Management — KPI & Setup',icon:'KPI↑',desc:'Allow specific KPI/target uploads and central day setup',items:[
     ['data','Data Management Status','Open Data Management and see current source status'],
     ['days_setup','Days Setup','Configure working-day rules used by till-date and required-average calculations'],
+    ['target_setup','Target Setup','Set and publish monthly Daily Summary targets'],
     ['upload_dyeing','Upload Dyeing Data','Upload / replace Dyeing_Dashboard'],
     ['upload_knitting','Upload Knitting Data','Upload / replace Knitting_Dashboard'],
     ['upload_finishing','Upload Finishing Data','Upload / replace Finishing_Dashboard'],
@@ -6632,7 +6640,7 @@ function dailyMonthLabel(key){
   if(!key)return'';
   const d=new Date(key+'-01T00:00:00');return isNaN(d)?key:d.toLocaleDateString(undefined,{month:'long',year:'numeric'})
 }
-function dailySummaryMonths(){return[...new Set(dailySummaryRows().map(r=>dailyMonthKey(r.Date)).filter(Boolean))].sort()}
+function dailySummaryMonths(){return[...new Set([...dailySummaryRows().map(r=>dailyMonthKey(r.Date)).filter(Boolean),...Object.keys(state.data?.monthlyTargets?.months||{})])].sort()}
 function dailyYesterdayISO(){
   const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-1);return ottLocalISO(d)
 }
@@ -6652,7 +6660,7 @@ function dailySetTrendFromReport(){
 function dailySummaryEnsureFilters(){
   const months=dailySummaryMonths(),f=state.dailySummaryFilters;
   if(f?._initialized&&months.includes(f.month)){f.monthDays=f.monthDays||{};f.goneDays=f.goneDays||{};return}
-  const yKey=dailyYesterdayISO().slice(0,7),month=months.includes(yKey)?yKey:(months.slice(-1)[0]||'');
+  const yKey=dailyYesterdayISO().slice(0,7),actualMonths=[...new Set(dailySummaryRows().map(r=>dailyMonthKey(r.Date)).filter(Boolean))].sort(),month=actualMonths.includes(yKey)?yKey:(actualMonths.at(-1)||months.at(-1)||'');
   state.dailySummaryFilters={_initialized:true,month,reportDate:dailyDefaultReportDate(month),trendFrom:'',trendTo:'',monthDays:{},goneDays:{}};
   dailySetTrendFromReport()
 }
@@ -6665,7 +6673,7 @@ function dailyReportRow(){
 }
 function dailyTrendRows(){
   dailySummaryEnsureFilters();const f=state.dailySummaryFilters;
-  return dailySummaryRows().filter(r=>(!f.trendFrom||r.Date>=f.trendFrom)&&(!f.trendTo||r.Date<=f.trendTo))
+  return !f.reportDate&&!f.trendFrom&&!f.trendTo?[]:dailySummaryRows().filter(r=>(!f.trendFrom||r.Date>=f.trendFrom)&&(!f.trendTo||r.Date<=f.trendTo))
 }
 function dailyDateParts(iso){
   const d=new Date(iso+'T00:00:00');return isNaN(d)?null:d
@@ -6763,11 +6771,12 @@ function dailyBindWorkingDayInputs(){
 
 function dailyMetricSummary(metric){
   const rows=dailyRowsThroughReport(),report=dailyReportRow(),daysGone=dailyGoneDaysFor(metric),basis=dailyMonthDaysFor(metric),
-        dailyTarget=dailyTargetOverride(metric),monthlyTarget=dailyTarget*basis,
+        approved=monthlyTargetSaved(metric,state.dailySummaryFilters.month),monthlyTarget=approved??dailyTargetOverride(metric)*basis,
+        dailyTarget=approved===null?dailyTargetOverride(metric):(basis>0?approved/basis:0),
         achieved=dailySumMetric(rows,metric)/1000,tillTarget=dailyTarget*daysGone,tillAvg=daysGone?achieved/daysGone:null,
-        selected=dailyMetricValue(report,metric)/1000,deficit=tillTarget-achieved,daysLeft=Math.max(0,basis-daysGone),
+        selected=dailyMetricValue(report,metric)/1000,deficit=tillTarget-achieved,daysLeft=approved!==null?monthlyTargetDaysLeft(metric,state.dailySummaryFilters.month,basis,daysGone):Math.max(0,basis-daysGone),
         nowRequired=daysLeft?Math.max(0,(monthlyTarget-achieved)/daysLeft):null,pace=tillTarget>0?achieved/tillTarget:null,
-        status=pace===null?'nodata':pace>=1?'ontrack':pace>=.9?'watch':'critical';
+        status=!rows.length||pace===null?'nodata':pace>=1?'ontrack':pace>=.9?'watch':'critical';
   return{...metric,dailyTarget,basis,monthlyTarget,achieved,tillTarget,tillAvg,selected,deficit,daysGone,daysLeft,nowRequired,pace,status}
 }
 function dailyStatusLabel(s){return s==='ontrack'?'On Track':s==='watch'?'Watch':s==='critical'?'Critical':'No Data'}
@@ -6779,8 +6788,12 @@ function dailyTopStatus(top){
         metricKey=top.key==='dyeing'?'efl':top.key,
         metric=DAILY_SUMMARY_TARGETS.find(x=>x.key===metricKey),
         daysGone=metric?dailyGoneDaysFor(metric):dailyAutoWorkingDays(),
-        achieved=rows.reduce((a,r)=>a+(top.value(r)||0),0)/1000,tillTarget=top.target*daysGone,pace=tillTarget>0?achieved/tillTarget:null,
-        today=(top.value(report||{})||0)/1000,status=pace===null?'nodata':pace>=1?'ontrack':pace>=.9?'watch':'critical';
+        approved=monthlyTargetSaved(top,state.dailySummaryFilters.month),
+        targetInfo=approved!==null?monthlyTargetDayInfo(top.key==='dyeing'?monthlyTargetTopics().find(t=>t.key==='dyeing'):metric,state.dailySummaryFilters.month):null,
+        targetRate=approved===null?top.target:(targetInfo.consider>0?approved/targetInfo.consider:0),
+        targetGone=approved!==null&&targetInfo.rule?daysSetupCalcRule(targetInfo.rule,...state.dailySummaryFilters.month.split('-').map(Number)).gone:daysGone,
+        achieved=rows.reduce((a,r)=>a+(top.value(r)||0),0)/1000,tillTarget=targetRate*targetGone,pace=tillTarget>0?achieved/tillTarget:null,
+        today=(top.value(report||{})||0)/1000,status=!rows.length||pace===null?'nodata':pace>=1?'ontrack':pace>=.9?'watch':'critical';
   return{...top,achieved,tillTarget,pace,today,status,daysGone}
 }
 function dailyStatusCard(x){
@@ -6896,6 +6909,7 @@ function dailyFilterPanel(){
       <div class="filter-group filter-controls-group"><span class="mini-label">Filters</span><div class="filter-control-buttons"><button class="btn" id="dailyResetBtn" type="button">Reset</button><button class="btn filter-toggle-btn" id="dailyFilterToggle" type="button">Hide Filters</button></div></div>
     </div>
     <div class="daily-days-source"><div><b>Working Days:</b> centrally controlled from Data Management → Days Setup. <span>${setupCount} rule${setupCount===1?'':'s'} found for ${esc(dailyMonthLabel(f.month))}.</span></div>${canSetup?'<button class="btn" id="openDaysSetupBtn" type="button">Open Days Setup</button>':''}</div>
+    <div class="daily-days-source mt-target-note"><div><b>Monthly targets:</b> ${DAILY_SUMMARY_TARGETS.filter(t=>monthlyTargetSaved(t,f.month)!==null).length} of ${DAILY_SUMMARY_TARGETS.length} approved targets saved; remaining topics use existing rates.</div>${canAccess('target_setup')?'<button class="btn" id="openTargetSetupBtn" type="button">Open Target Setup</button>':''}</div>
   </div>`
 }
 function dailyBindFilters(){
@@ -6918,13 +6932,14 @@ function dailyBindFilters(){
   dailyBindWorkingDayInputs()
 
   if($('#openDaysSetupBtn'))$('#openDaysSetupBtn').onclick=()=>{state.tab='days_setup';render()};
+  if($('#openTargetSetupBtn'))$('#openTargetSetupBtn').onclick=()=>{if(!canAccess('target_setup'))return;monthlyTargetUI().period=state.dailySummaryFilters.month||monthlyTargetPeriod();state.tab='target_setup';render()};
 }
 function renderDailySummary(){
   metricCardSet([]);dailySummaryEnsureFilters();
   const rows=dailySummaryRows();
   $('#content').innerHTML=`<div class="daily-summary-page">${dailyFilterPanel()}<div id="dailySummaryBody"></div></div>`;dailyBindFilters();
   const body=$('#dailySummaryBody');
-  if(!rows.length){body.innerHTML='<div class="alert">No Daily Summary source is uploaded. Go to Data Management → Daily Summary Data Upload and upload the workbook containing the <b>Data</b> sheet.</div>';return}
+  if(!rows.length&&!Object.keys(state.data?.monthlyTargets?.months||{}).length){body.innerHTML='<div class="alert">No Daily Summary source is uploaded. Go to Data Management → Daily Summary Data Upload and upload the workbook containing the <b>Data</b> sheet.</div>';return}
   const report=dailyReportRow(),top=DAILY_SUMMARY_TOP.map(dailyTopStatus),
         dayVal=(key)=>(safeNum(report?.[key])||0)/1000,
         eklExt=((safeNum(report?.['EKL'])||0)+(safeNum(report?.['EFL-Ext'])||0))/1000,
@@ -8178,7 +8193,7 @@ function daysSetupRendererForTab(tab){
     ott_yarn:renderOTTDept,ott_knitting:renderOTTDept,ott_dyeing:renderOTTDept,ott_delivery:renderOTTDept,
     ott_lock:renderOTTDept,ott_booking:renderOTTBooking,ott_overall:renderOTTOverall,
     lock_board:renderLockPlanDetailsBoard,lock_event:renderLockPlanEventDetail,
-    daily_summary:renderDailySummary,data:renderData,days_setup:renderDaysSetup,converter:renderConverterStudio,order_closure:renderOrderClosure,
+    daily_summary:renderDailySummary,data:renderData,days_setup:renderDaysSetup,target_setup:renderTargetSetup,converter:renderConverterStudio,order_closure:renderOrderClosure,
     supabase_monitor:renderSupabaseMonitor,users:renderUsers
   };
   return map[tab]||null
@@ -8529,6 +8544,77 @@ async function daysSetupSave(){
     if(btn){btn.disabled=false;btn.textContent='Save Setup'}
   }
 }
+/* v78: central monthly Daily Summary targets. Independent of KPI targets and Days Setup. */
+function monthlyTargetTopics(){return [...DAILY_SUMMARY_TARGETS,{key:'dyeing',label:'In House Dyeing (top card)',daily:DAILY_SUMMARY_TOP.find(x=>x.key==='dyeing').target,basis:'production'}]}
+function monthlyTargetSaved(metric,monthKey){
+  const v=state.data?.monthlyTargets?.months?.[monthKey]?.[metric.key];
+  return typeof v==='number'&&Number.isFinite(v)&&v>=0?v:null
+}
+function monthlyTargetDayInfo(metric,key){
+  const [y,m]=String(key||'').split('-').map(Number);
+  if(!y||!m)return {consider:0,rule:null,source:'No month'};
+  let rule=daysSetupRuleFor('daily_summary',metric.label,y,m);
+  if(!rule&&metric.key==='dyeing')rule=daysSetupRuleFor('daily_summary','IN HOUSE DYEING',y,m)||daysSetupRuleFor('daily_summary','Dyeing_EFL',y,m);
+  const fallback=metric.basis==='delivery'?dailyDeliveryDays(key):dailyProductionBasisDays();
+  return {consider:rule?daysSetupCalcRule(rule,y,m).consider:fallback,rule,source:rule?'Days Setup':'Existing default'}
+}
+function monthlyTargetLegacy(metric,key){return (metric.key==='dyeing'?metric.daily:dailyTargetOverride(metric))*monthlyTargetDayInfo(metric,key).consider}
+function monthlyTargetEffective(metric,key){return monthlyTargetSaved(metric,key)??monthlyTargetLegacy(metric,key)}
+function monthlyTargetPeriod(){const d=new Date();return daysSetupMonthKey(d.getFullYear(),d.getMonth()+1)}
+function monthlyTargetPrevious(key){const [y,m]=key.split('-').map(Number),d=new Date(y,m-2,1);return daysSetupMonthKey(d.getFullYear(),d.getMonth()+1)}
+function monthlyTargetUI(){return state.monthlyTargetUI||(state.monthlyTargetUI={period:monthlyTargetPeriod(),drafts:{},busy:false,message:''})}
+function monthlyTargetDraft(key){const ui=monthlyTargetUI();if(!Object.hasOwn(ui.drafts,key)){ui.drafts[key]={};monthlyTargetTopics().forEach(t=>{const n=monthlyTargetSaved(t,key);ui.drafts[key][t.key]=n===null?'':String(n)})}return ui.drafts[key]}
+function monthlyTargetValue(s){if(s===null||s===undefined||String(s).trim()==='')return null;const n=Number(s);if(!Number.isFinite(n)||n<0||n>1e9)throw new Error('Enter a valid non-negative target (Ton).');return n}
+function monthlyTargetRefreshRates(){const ui=monthlyTargetUI(),draft=monthlyTargetDraft(ui.period);let count=0;
+  monthlyTargetTopics().forEach(t=>{const node=$(`#mt-rate-${t.key}`),basis=monthlyTargetDayInfo(t,ui.period).consider;let val=null;try{val=monthlyTargetValue(draft[t.key]);if(val!==null)count++}catch(e){}if(node)node.textContent=val===null?'—':basis>0?(val/basis).toFixed(2):'— (0 days)'});
+  const el=$('#mtCount');if(el)el.textContent=`${count} / ${monthlyTargetTopics().length} targets entered`;
+}
+function renderTargetSetup(){
+  metricCardSet([]);if(!canAccess('target_setup')){$('#content').innerHTML='<div class="alert">Target Setup permission required.</div>';return}
+  const ui=monthlyTargetUI(),key=ui.period,draft=monthlyTargetDraft(key),[y,m]=key.split('-').map(Number),now=new Date().getFullYear(),years=[...new Set([now-1,now,now+1,now+2,y,...Object.keys(state.data?.monthlyTargets?.months||{}).map(k=>Number(k.slice(0,4)))])].sort((a,b)=>a-b);
+  $('#content').innerHTML=`<div class="mt-page"><section class="mt-hero"><div><div class="mt-kicker">PLANNING · MONTHLY TARGET CONTROL</div><h2>Target Setup</h2><p>Set approved monthly targets in tons. Working days are read automatically from Days Setup.</p></div><div class="mt-actions"><label>Year<select id="mtYear">${years.map(v=>`<option ${v===y?'selected':''}>${v}</option>`).join('')}</select></label><label>Month<select id="mtMonth">${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${i+1===m?'selected':''}>${new Date(2000,i,1).toLocaleDateString('en',{month:'long'})}</option>`).join('')}</select></label><button class="btn primary" id="mtSave" type="button">Save Setup</button></div></section>
+  <section class="mt-panel"><div class="mt-head"><div><h3>${esc(dailyMonthLabel(key))} — Daily Summary</h3><small id="mtCount"></small></div><div class="mt-actions"><button class="btn" id="mtCopy" type="button">Copy Previous Month</button><button class="btn" id="mtExport" type="button">Download Excel</button><button class="btn" id="mtImport" type="button">Import Excel</button><input id="mtFile" type="file" accept=".xlsx,.xlsb,.xls,.csv" hidden>${canAccess('days_setup')?'<button class="btn" id="mtDays" type="button">Days Setup</button>':''}</div></div>
+  <div class="mt-scroll"><table class="mt-table"><thead><tr><th>Topic</th><th>Monthly target (Ton)</th><th>Days Consider</th><th>Target / Day (Ton)</th><th>Existing fallback (Ton)</th></tr></thead><tbody>${monthlyTargetTopics().map(t=>{const info=monthlyTargetDayInfo(t,key);return `<tr><td><b>${esc(t.label)}</b>${t.key==='dyeing'?'<small>Optional independent top-card target</small>':''}</td><td><input type="number" min="0" max="1000000000" step="any" data-mt-key="${t.key}" value="${esc(draft[t.key]??'')}" placeholder="Not set" aria-label="${esc(t.label)} monthly target"></td><td><b>${info.consider}</b><small>${esc(info.source)}</small></td><td class="mt-rate" id="mt-rate-${t.key}">—</td><td>${fmt1(monthlyTargetLegacy(t,key))}</td></tr>`}).join('')}</tbody></table></div>
+  <div class="mt-foot"><div><b>Monthly target stays fixed.</b> Target/day = approved monthly target ÷ Days Consider. Blank entries use the existing target rule; zero is an explicit target. Excel import edits the selected month only; click Save Setup to publish. ${state.data?.monthlyTargets?.meta?.updatedAt?'Last saved: '+esc(new Date(state.data.monthlyTargets.meta.updatedAt).toLocaleString()):'No monthly targets saved yet.'}</div><div id="mtMessage" role="status">${esc(ui.message||'')}</div></div></section></div>`;
+  const periodChange=()=>{ui.period=daysSetupMonthKey($('#mtYear').value,$('#mtMonth').value);ui.message='';renderTargetSetup()};
+  $('#mtYear').onchange=periodChange;$('#mtMonth').onchange=periodChange;
+  $$('[data-mt-key]').forEach(el=>el.oninput=()=>{draft[el.dataset.mtKey]=el.value;monthlyTargetRefreshRates()});
+  $('#mtSave').onclick=monthlyTargetSave;$('#mtSave').disabled=ui.busy;
+  $('#mtCopy').onclick=()=>{const prev=monthlyTargetPrevious(key);if(!confirm(`Copy effective targets from ${dailyMonthLabel(prev)} into this month's draft? Existing draft values will be replaced.`))return;monthlyTargetTopics().forEach(t=>draft[t.key]=String(Number(monthlyTargetEffective(t,prev).toFixed(6))));ui.message='Previous month copied to draft. Review and Save Setup.';renderTargetSetup()};
+  $('#mtExport').onclick=monthlyTargetExport;$('#mtImport').onclick=()=>$('#mtFile').click();$('#mtFile').onchange=monthlyTargetImport;
+  if($('#mtDays'))$('#mtDays').onclick=()=>{state.daysSetupUI.year=y;state.daysSetupUI.month=m;state.tab='days_setup';render()};
+  if(ui.busy)$$('.mt-page input,.mt-page select,.mt-page button').forEach(el=>el.disabled=true);
+  monthlyTargetRefreshRates()
+}
+async function monthlyTargetSave(){
+  if(!canAccess('target_setup'))return;const ui=monthlyTargetUI();if(ui.busy)return;
+  const key=ui.period,draft=monthlyTargetDraft(key),values={};
+  try{for(const t of monthlyTargetTopics()){const v=monthlyTargetValue(draft[t.key]);if(v!==null){if(v>0&&monthlyTargetDayInfo(t,key).consider<=0)throw new Error(`${t.label}: Days Consider must be greater than zero.`);values[t.key]=v}}}catch(e){$('#mtMessage').textContent=e.message;return}
+  ui.busy=true;$$('.mt-page input,.mt-page select,.mt-page button').forEach(el=>el.disabled=true);$('#mtMessage').textContent='Saving selected month...';
+  try{
+    // Read latest target-only row, preserving other saved months without reloading operational sources.
+    const {data,error}=await sb.from('dashboard_data').select('data').eq('id',dashboardSourceRowId('target_setup')).maybeSingle();if(error)throw error;
+    const prior=data?.data?await decodeDashboardPayload(data.data):null,months={...(prior?.monthlyTargets?.months||{})};
+    if(Object.keys(values).length)months[key]=values;else delete months[key];
+    const now=new Date().toISOString(),payload={monthlyTargets:{months,meta:{updatedAt:now}}};
+    await saveDashboardSource('target_setup','Monthly Target Setup',payload,now);mergeDashboardSource(state.data,payload);delete ui.drafts[key];ui.message=`Saved ${dailyMonthLabel(key)} successfully. Daily Summary now uses the approved targets.`;
+  }catch(e){ui.message=uploadErrorMessage(e,'Target Setup save')}
+  finally{ui.busy=false;if(state.tab==='target_setup')renderTargetSetup()}
+}
+function monthlyTargetExport(){
+  const key=monthlyTargetUI().period,draft=monthlyTargetDraft(key),[year,month]=key.split('-').map(Number);
+  try{const rows=monthlyTargetTopics().map(t=>({Year:year,Month:month,Topic:t.label,'Target (Ton)':monthlyTargetValue(draft[t.key]),'Days Consider':monthlyTargetDayInfo(t,key).consider}));const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:10},{wch:10},{wch:35},{wch:20},{wch:18}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Target Setup');XLSX.writeFile(wb,`Daily_Summary_Target_${key}.xlsx`)}catch(e){$('#mtMessage').textContent=e.message}
+}
+async function monthlyTargetImport(e){
+  const file=e.target.files?.[0];if(!file||!canAccess('target_setup'))return;const ui=monthlyTargetUI(),key=ui.period;
+  try{if(file.size>5*1024*1024)throw new Error('Target workbook must be smaller than 5 MB.');const wb=XLSX.read(await file.arrayBuffer(),{type:'array'}),ws=wb.Sheets['Target Setup']||wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(ws,{defval:''}),out={},seen=new Set(),topics=monthlyTargetTopics();if(!rows.length)throw new Error('No target rows found. Download the Excel template first.');for(const r of rows){const t=topics.find(t=>targetSig(t.label)===targetSig(r.Topic));if(!t)throw new Error('Unknown topic: '+String(r.Topic||'(blank)'));if(seen.has(t.key))throw new Error('Duplicate topic: '+t.label);seen.add(t.key);if(daysSetupMonthKey(r.Year,r.Month)!==key)throw new Error('Excel Year/Month must match '+dailyMonthLabel(key));if(!Object.hasOwn(r,'Target (Ton)'))throw new Error('Missing Target (Ton) column.');const n=monthlyTargetValue(r['Target (Ton)']);out[t.key]=n===null?'':String(n)}Object.assign(monthlyTargetDraft(key),out);ui.message='Excel imported into draft. Review and click Save Setup.';if(state.tab==='target_setup'&&ui.period===key)renderTargetSetup()}catch(err){ui.message=err.message;if($('#mtMessage'))$('#mtMessage').textContent=ui.message}finally{e.target.value=''}
+}
+
+function monthlyTargetDaysLeft(metric,key,basis,gone){
+  const info=monthlyTargetDayInfo(metric,key);if(info.rule)return daysSetupCalcRule(info.rule,...key.split('-').map(Number)).left;
+  return key<monthlyTargetPeriod()?0:Math.max(0,basis-gone)
+}
+
 function renderDaysSetup(){
   metricCardSet([]);daysSetupEnsureDraft();
   const y=Number(state.daysSetupUI.year),m=Number(state.daysSetupUI.month),rows=daysSetupRowsForSelectedPeriod(),
@@ -9374,7 +9460,7 @@ function render(){
   const isOtt=OTT_TABS.includes(state.tab),isKpi=KPI_TABS.includes(state.tab),
         isLockDetails=['lock_board','lock_event'].includes(state.tab),isDaily=state.tab==='daily_summary',
         isMonitor=state.tab==='supabase_monitor',isDays=state.tab==='days_setup',
-        special=['data','days_setup','converter','order_closure','users','supabase_monitor'].includes(state.tab)||isOtt||isLockDetails||isDaily;
+        special=['data','days_setup','target_setup','converter','order_closure','users','supabase_monitor'].includes(state.tab)||isOtt||isLockDetails||isDaily;
   $('.toolbar').classList.toggle('hidden',special);$('#exportBtn').classList.toggle('hidden',special||isKpi);
   const isOverview=state.tab==='overview';
   $('.toolbar')?.classList.toggle('overview-toolbar',isOverview);
@@ -9392,13 +9478,13 @@ function render(){
   const kb=$('#kpiBoardBtn');if(kb)kb.classList.toggle('active',KPI_TABS.includes(state.tab));
   const ob=$('#ottBoardBtn');if(ob)ob.classList.toggle('active',OTT_TABS.includes(state.tab));
   const lb=$('#lockDetailsBtn');if(lb)lb.classList.toggle('active',['lock_board','lock_event'].includes(state.tab));
-  const db=$('#dataManagementBtn');if(db)db.classList.toggle('active',['data','days_setup'].includes(state.tab));
+  const db=$('#dataManagementBtn');if(db)db.classList.toggle('active',['data','days_setup','target_setup'].includes(state.tab));
 
   const fns={
     overview:renderOverview,dyeing:renderDyeing,knitting:renderKnitting,finishing:renderFinishing,delivery:renderDelivery,yarn:renderYarnDyeing,chemical:renderChemicalLab,etl:renderETL,
     ott_yarn:()=>renderOTTDept('ott_yarn'),ott_knitting:()=>renderOTTDept('ott_knitting'),ott_dyeing:()=>renderOTTDept('ott_dyeing'),ott_delivery:()=>renderOTTDept('ott_delivery'),ott_lock:()=>renderOTTDept('ott_lock'),ott_booking:renderOTTBooking,ott_overall:renderOTTOverall,
     lock_board:renderLockPlanDetailsBoard,lock_event:renderLockPlanEventDetail,daily_summary:renderDailySummary,
-    data:renderData,days_setup:renderDaysSetup,converter:renderConverterStudio,order_closure:renderOrderClosure,supabase_monitor:renderSupabaseMonitor,users:renderUsers
+    data:renderData,days_setup:renderDaysSetup,target_setup:renderTargetSetup,converter:renderConverterStudio,order_closure:renderOrderClosure,supabase_monitor:renderSupabaseMonitor,users:renderUsers
   };
   if(isKpi)renderKpiToolbarHeading(state.tab);else renderKpiToolbarHeading(null);
   (fns[state.tab]||renderOverview)();
@@ -9643,7 +9729,7 @@ const sb=supabase.createClient(window.APP_CONFIG.SUPABASE_URL,window.APP_CONFIG.
 const DASHBOARD_SOURCE_ROWS={
   main:1,daily:2,
   dyeing:10,knitting:11,finishing:12,delivery:13,yarn:14,chemical:15,etl:16,targets:17,
-  ott_yarn:20,ott_knitting:21,ott_dyeing:22,ott_delivery:23,ott_lock:24,lock_details:25,pmc_urgent:26,days_setup:27,order_closure:28
+  ott_yarn:20,ott_knitting:21,ott_dyeing:22,ott_delivery:23,ott_lock:24,lock_details:25,pmc_urgent:26,days_setup:27,order_closure:28,target_setup:29
 };
 const DASHBOARD_SOURCE_IDS=Object.values(DASHBOARD_SOURCE_ROWS);
 function dashboardSourceRowId(key){return DASHBOARD_SOURCE_ROWS[key]||null}
@@ -9717,7 +9803,7 @@ async function saveDashboardSource(key,fileName,payload,now=new Date().toISOStri
 function emptyDashboardData(){
   return{
     sheets:Object.fromEntries([...REQUIRED_SHEETS,...DYEING_SHEETS,...KNITTING_SHEETS,...FINISHING_SHEETS,...DELIVERY_SHEETS,...YARN_DYEING_SHEETS,...CHEMICAL_LAB_SHEETS,...ETL_SHEETS].map(s=>[s,[]])),
-    departmentFiles:{},targets:[],ottSources:{},lockPlanDetails:{events:[],meta:{}},pmcUrgent:{rows:[],meta:{}},dailySummary:{rows:[],meta:{}},daysSetup:{rows:[],meta:{}},orderClosure:{rows:[],meta:{}},
+    departmentFiles:{},targets:[],ottSources:{},lockPlanDetails:{events:[],meta:{}},pmcUrgent:{rows:[],meta:{}},dailySummary:{rows:[],meta:{}},daysSetup:{rows:[],meta:{}},orderClosure:{rows:[],meta:{}},monthlyTargets:{months:{},meta:{}},
     fileName:'No workbook uploaded',uploadedAt:null
   }
 }
@@ -9732,6 +9818,7 @@ function mergeDashboardSource(target,payload){
   if(payload.dailySummary)target.dailySummary=payload.dailySummary;
   if(payload.daysSetup)target.daysSetup=payload.daysSetup;
   if(payload.orderClosure)target.orderClosure=payload.orderClosure;
+  if(payload.monthlyTargets)target.monthlyTargets=payload.monthlyTargets;
   return target
 }
 
@@ -9806,7 +9893,7 @@ async function handleTargetUpload(){
     st.textContent=`Target file published successfully: ${sourceRows} source rows read, ${targets.length} dashboard KPI targets mapped.`;await loadData()
   }catch(e){st.textContent=uploadErrorMessage(e,'Target upload')}
 }
-function mainDashboardData(){const src=state.data||{},out={...src};delete out.dailySummary;return out}
+function mainDashboardData(){const src=state.data||{},out={...src};delete out.dailySummary;delete out.monthlyTargets;return out}
 async function loadProfile(user){const {data,error}=await sb.from('profiles').select('id,display_name,role,permissions,active').eq('id',user.id).single();if(error)throw error;if(data.active===false)throw new Error('Your dashboard access is disabled. Please contact an administrator.');state.profile=data;return data}
 
 
@@ -9940,7 +10027,7 @@ root.innerHTML=`<div id="tpp-spots" hidden>${['top','bottom','left','right'].map
 d.body.appendChild(root);
 const E=id=>$p('tpp-'+id), btns=action=>[...root.querySelectorAll(`[data-tpp="${action}"]`)], max=(v,a,b)=>Math.max(a,Math.min(b,v));
 const P={active:false,tab:null,views:[],index:-1,focused:null,zoom:1,locked:false,scroll:null,selecting:false,selection:null,drag:null,edit:-1,laser:false,fullOwned:false,toastTimer:null,idleTimer:null,raf:0,modal:false};
-const excluded=new Set(['data','days_setup','converter','users','supabase_monitor']);
+const excluded=new Set(['data','days_setup','target_setup','converter','users','supabase_monitor']);
 const modalSelector='.chart-data-modal,.overview-snapshot-modal,.ott-snapshot-modal,.lpd-row-popup,.lpd-meeting-modal,.pmc-urgent-popup,[role="dialog"][aria-modal="true"]';
 const visible=el=>!!el&&el.isConnected&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden'&&el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0;
 const tab=()=>state.tab, allowed=()=>!!state.profile&&!!state.data&&!app.classList.contains('hidden')&&!excluded.has(tab())&&canAccess(tab());
