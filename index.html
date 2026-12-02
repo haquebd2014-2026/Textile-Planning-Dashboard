@@ -3704,6 +3704,7 @@ html.tpp-scroll-lock #app main.page.tpp-instant,#tpp-root.tpp-instant .tpp-panel
 
 </style><style id="bd82-style">.bd-heading{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.bd-heading h2{font-size:20px;margin:0}.bd-filter .filters{flex-wrap:wrap;gap:10px;display:flex;margin-bottom:10px}.bd-filter .filter-group{min-width:120px}.bd-filter .ott-multi-pop,.bd-filter .ott-month-pop{z-index:150}.bd-filter{overflow:visible!important;position:relative;z-index:12}.bd-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-top:8px}.bd-cards .kpi{min-height:86px}.bd-table th,.bd-table td{white-space:nowrap}.bd-table td:first-child{text-align:left;font-weight:600}.bd-table td:not(:first-child){text-align:right}.bd-table th{font-size:12px}.bd-filter .filters input[type=date]{min-width:130px}.bd-cards .kpi .value{font-size:clamp(17px,1.6vw,25px)}.bd-table td{font-size:13px}#bdMenuWrap{flex-shrink:0}.bd-kpi-panel .value{font-size:24px}</style>
 <style id="v83-table-align">table th,table td{ text-align:center!important;vertical-align:middle!important; } .tp-series-average{font-weight:600;white-space:normal;line-height:1.4} .bd83-metric-group{min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bd83-metric-group .kpi{min-width:0}.bd83-metric-group h4{grid-column:1/-1;margin:0;font-size:13px}.bd83-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:8px}.bd83-overview>.kpi{min-height:85px}.bd83-group{border:1px solid var(--line,#dce5df);padding:8px;border-radius:8px}.bd83-group .kpi{padding:8px!important}.bd83-group .kpi .value{font-size:clamp(15px,1.6vw,25px)!important}@media(max-width:600px){.bd83-overview{grid-template-columns:1fr}}</style>
+<style id="db86-style">.db86-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:10px}.db86-cards .kpi{min-height:86px}.db86-cards .kpi .value{font-size:clamp(19px,2vw,29px)}#db86ReasonKg,#db86ReasonTime{min-height:300px}</style>
 </head><body><div id="app" class="hidden"><div class="app-sticky-header"><div class="top-accent"></div><header class="header"><div class="header-left"><div class="brand-mark">TP</div><div><div class="brand-title">Textile Planning Dashboard</div><div class="brand-sub">Planning, Monitoring & Control</div></div></div><div class="header-actions"><div class="utility-tools"><button class="tool-btn stopwatch-btn" id="stopwatchBtn" title="Click to start/pause • Double-click to reset">⏱ <span id="stopwatchText">00:00</span></button><button class="tool-btn" id="fullscreenBtn" title="Enter full screen">⛶ Full</button><button class="tool-btn" id="tpp-start" type="button" hidden title="Present this live dashboard">▶ Present</button><button class="tool-btn" id="themeBtn" title="Switch dark/light mode">☾ Dark</button></div><span class="greeting" id="greeting">Good morning</span><button class="btn" id="exportBtn">Export CSV</button><button class="btn" id="signOutBtn">Sign out</button><button class="btn primary" id="refreshBtn">Refresh</button></div></header><nav class="nav">
   <button data-tab="daily_summary" class="main-nav-btn">Daily Summary</button>
   <div class="kpi-menu-wrap" id="kpiMenuWrap" data-days-menu-key="kpi">
@@ -3746,7 +3747,7 @@ html.tpp-scroll-lock #app main.page.tpp-instant,#tpp-root.tpp-instant .tpp-panel
       <button data-tab="target_setup">Target Setup</button>
     </div>
   </div>
-  <div class="lock-menu-wrap hidden" id="bdMenuWrap" data-days-menu-key="breakdown"><button class="lock-menu-toggle" id="bdMenuBtn" type="button">M/C Breakdown <span class="lock-menu-arrow">⌄</span></button><div class="lock-submenu"><button data-tab="breakdown_finishing">Finishing Breakdown</button></div></div>
+  <div class="lock-menu-wrap hidden" id="bdMenuWrap" data-days-menu-key="breakdown"><button class="lock-menu-toggle" id="bdMenuBtn" type="button">M/C Breakdown <span class="lock-menu-arrow">⌄</span></button><div class="lock-submenu"><button data-tab="breakdown_finishing">Finishing Breakdown</button><button data-tab="breakdown_dyeing">Dyeing Breakdown</button></div></div>
   <button data-tab="order_closure" class="main-nav-btn hidden">Order Closure Updates</button>
   <button data-tab="converter" class="main-nav-btn converter-nav-btn">Converter Studio</button>
   <button data-tab="supabase_monitor" class="main-nav-btn hidden" id="supabaseMonitorNav">Supabase Monitor</button>
@@ -3958,11 +3959,12 @@ const MENU_DEFS=[
   {key:'target_setup',label:'Target Setup'},
   {key:'converter',label:'Converter Studio'},
   {key:'order_closure',label:'Order Closure Updates'},
-  {key:'breakdown_finishing',label:'Finishing Breakdown'}
+  {key:'breakdown_finishing',label:'Finishing Breakdown'},
+  {key:'breakdown_dyeing',label:'Dyeing Breakdown'}
 ];
 const DATA_UPLOAD_PERMISSION_KEYS=[
   'upload_dyeing','upload_knitting','upload_finishing','upload_delivery','upload_yarn','upload_chemical','upload_etl','upload_targets',
-  'upload_ott_yarn','upload_ott_knitting','upload_ott_dyeing','upload_ott_delivery','upload_ott_lock','upload_lock_details','upload_pmc_urgent','upload_daily_summary','upload_order_closure','upload_breakdown_finishing'
+  'upload_ott_yarn','upload_ott_knitting','upload_ott_dyeing','upload_ott_delivery','upload_ott_lock','upload_lock_details','upload_pmc_urgent','upload_daily_summary','upload_order_closure','upload_breakdown_finishing','upload_breakdown_dyeing'
 ];
 const CONVERTER_PERMISSION_KEYS=[
   'converter_upload_01','converter_download_01_urgent','converter_download_01_clean',
@@ -3976,7 +3978,7 @@ const CONVERTER_PERMISSION_KEYS=[
 const DEFAULT_PERMISSIONS={
   overview:true,dyeing:true,knitting:true,finishing:true,delivery:true,yarn:true,chemical:true,etl:true,
   ott_yarn:true,ott_knitting:true,ott_dyeing:true,ott_delivery:true,ott_lock:true,ott_booking:true,ott_overall:true,
-  lock_board:true,lock_event:true,daily_summary:true,data:false,days_setup:false,target_setup:false,converter:false,order_closure:false,upload_order_closure:false,breakdown_finishing:false,upload_breakdown_finishing:false,
+  lock_board:true,lock_event:true,daily_summary:true,data:false,days_setup:false,target_setup:false,converter:false,order_closure:false,upload_order_closure:false,breakdown_finishing:false,upload_breakdown_finishing:false,breakdown_dyeing:false,upload_breakdown_dyeing:false,
   upload_dyeing:false,upload_knitting:false,upload_finishing:false,upload_delivery:false,upload_yarn:false,upload_chemical:false,upload_etl:false,upload_targets:false,
   upload_ott_yarn:false,upload_ott_knitting:false,upload_ott_dyeing:false,upload_ott_delivery:false,upload_ott_lock:false,upload_lock_details:false,upload_pmc_urgent:false,upload_daily_summary:false,
   converter_upload_01:false,converter_download_01_urgent:false,converter_download_01_clean:false,
@@ -6244,7 +6246,7 @@ function applyMenuPermissions(){
   const canDataStatus=p.data===true||DATA_UPLOAD_PERMISSION_KEYS.some(k=>p[k]===true);
   if(dataWrap)dataWrap.classList.toggle('hidden',!(canDataStatus||p.days_setup===true||p.target_setup===true));
 
-  $('#bdMenuWrap')?.classList.toggle('hidden',p.breakdown_finishing!==true);
+  $('#bdMenuWrap')?.classList.toggle('hidden',p.breakdown_finishing!==true&&p.breakdown_dyeing!==true);
   const closureBtn=$('.nav>button[data-tab="order_closure"]');if(closureBtn)closureBtn.classList.toggle('hidden',p.order_closure!==true);
   const converterBtn=$('.nav>button[data-tab="converter"]');if(converterBtn)converterBtn.classList.toggle('hidden',p.converter!==true);
   const monitorBtn=$('#supabaseMonitorNav');if(monitorBtn)monitorBtn.classList.toggle('hidden',state.profile?.role!=='admin');
@@ -6262,6 +6264,7 @@ function applyMenuPermissions(){
     else if(canAccess('target_setup'))state.tab='target_setup';
     else if(canAccess('order_closure'))state.tab='order_closure';
     else if(canAccess('breakdown_finishing'))state.tab='breakdown_finishing';
+    else if(canAccess('breakdown_dyeing'))state.tab='breakdown_dyeing';
     else if(canAccess('converter'))state.tab='converter';
     else if(state.profile?.role==='admin')state.tab='users';
     else state.tab='overview'
@@ -6318,7 +6321,7 @@ const USER_PERMISSION_GROUPS=[
     ['upload_lock_details','Upload Lock Plan Details','Upload / replace Lock Plan Details.xlsx and generate Lock Plan OTT'],
     ['upload_pmc_urgent','Upload PMC1 Urgent Data','Upload / replace PMC1_Urgent_Filtered_Export.xlsx']
   ]},
-  {key:'breakdown_access',title:'M/C Breakdown',icon:'MC',desc:'Finishing machine capacity loss and shared source upload',items:[['breakdown_finishing','Finishing Breakdown','View and export breakdown dashboard'],['upload_breakdown_finishing','Upload Finishing Breakdown','Upload / replace Format 02 workbook']]},
+  {key:'breakdown_access',title:'M/C Breakdown',icon:'MC',desc:'Finishing and Dyeing machine capacity loss and shared source upload',items:[['breakdown_finishing','Finishing Breakdown','View and export breakdown dashboard'],['upload_breakdown_finishing','Upload Finishing Breakdown','Upload / replace Format 02 workbook'],['breakdown_dyeing','Dyeing Breakdown','View and export Dyeing breakdown dashboard'],['upload_breakdown_dyeing','Upload Dyeing Breakdown','Upload / replace Dyeing Machine Breakdown workbook']]},
   {key:'order_closure_access',title:'Order Closure Updates',icon:'OC',desc:'Shared order closure dashboard and independent source upload permission',items:[
     ['order_closure','Order Closure Updates','View the dashboard and download filtered reports'],
     ['upload_order_closure','Upload Order Closure Data','Upload / replace the shared order closure source']
@@ -8249,7 +8252,7 @@ function daysSetupMenuCatalog(){
   return out
 }
 function daysSetupMainKeyForTab(tab){
-  if(tab==='breakdown_finishing')return 'breakdown';
+  if(['breakdown_finishing','breakdown_dyeing'].includes(tab))return 'breakdown';
   if(KPI_TABS.includes(tab))return 'kpi';
   if(OTT_TABS.includes(tab))return 'ott';
   if(['lock_board','lock_event'].includes(tab))return 'lock';
@@ -8270,7 +8273,7 @@ function daysSetupRendererForTab(tab){
     ott_yarn:renderOTTDept,ott_knitting:renderOTTDept,ott_dyeing:renderOTTDept,ott_delivery:renderOTTDept,
     ott_lock:renderOTTDept,ott_booking:renderOTTBooking,ott_overall:renderOTTOverall,
     lock_board:renderLockPlanDetailsBoard,lock_event:renderLockPlanEventDetail,
-    daily_summary:renderDailySummary,data:renderData,days_setup:renderDaysSetup,target_setup:renderTargetSetup,converter:renderConverterStudio,order_closure:renderOrderClosure,breakdown_finishing:renderBreakdownFinishing,
+    daily_summary:renderDailySummary,data:renderData,days_setup:renderDaysSetup,target_setup:renderTargetSetup,converter:renderConverterStudio,order_closure:renderOrderClosure,breakdown_finishing:renderBreakdownFinishing,breakdown_dyeing:renderDyeingBreakdown,
     supabase_monitor:renderSupabaseMonitor,users:renderUsers
   };
   return map[tab]||null
@@ -8314,6 +8317,7 @@ function daysSetupExtractLiteralTopics(tab){
   if(tab==='yarn'){
     ['Overall Total Prod.','Total In-house Prod.','Sub-Contract Prod.','Twisting Total','Capacity Utilization','B/M/D','YD OTD','YD - Inhouse','YD - Outside'].forEach(x=>set.add(x))
   }
+  if(tab==='breakdown_dyeing')set.add('Loss Qty');
   if(tab==='breakdown_finishing') ['Stenter','Dryer','Compactor','Brush','Peach','Shearing','Singeing','Steaming'].forEach(x=>set.add(x));
   if(tab==='chemical')set.add('Chemical Lab');
   if(tab==='etl')set.add('ETL');
@@ -9460,6 +9464,75 @@ function renderBreakdownFinishing(){
  const bind=(id,key)=>{const search=$('#'+id+'Search');search.oninput=()=>{const q=search.value.toLowerCase();$$('#'+id+'List .ott-multi-option').forEach(el=>el.classList.toggle('hidden',!el.dataset.multiSearch.includes(q)))};const apply=values=>{f[key]=values;if(key==='type'||key==='floor')f.machine=[];render()};$('#'+id+'Apply').onclick=()=>apply($$('.'+id+'Box').filter(x=>x.checked).map(x=>x.value));$('#'+id+'Clear').onclick=()=>apply([])};[['bdType','type'],['bdFloor','floor'],['bdMachine','machine'],['bdReason','reason']].forEach(x=>bind(...x));$('#ottMonthApply').onclick=()=>{f.month=$$('.ottMonthBox').filter(x=>x.checked).map(x=>x.value);bdMonthRange(src,f);render()};$('#ottMonthAll').onclick=()=>{f.month=[];bdMonthRange(src,f);render()};$('#bdFrom').onchange=e=>{f.from=e.target.value;render()};$('#bdTo').onchange=e=>{f.to=e.target.value;render()};$('#bdReset').onclick=()=>{state.breakdownFilters=bdFilterDefaults(src);render()};$('#bdExport').onclick=()=>bdExport(src,a);
 }
 
+/* v86 Dyeing M/C Breakdown — separate shared source, no raw workbook storage. */
+const DB86_CLASSES=['≥500 kg MC','<500 kg MC'];
+const DB86_SHEETS=['Summary_=or >500kg MC','Summary_<500 kg MC','Loss Reason_=or >500kg MC'];
+const db86Key=v=>String(v??'').trim().replace(/\s+/g,' ').toUpperCase();
+const db86Round=n=>Math.round(n*1000000)/1000000;
+function db86Time(n){if(n==null||!Number.isFinite(n))return '—';const m=Math.round(n);return Math.floor(m/60).toLocaleString('en-US')+':'+String(m%60).padStart(2,'0');}
+function db86Sum(rows,i){let n=0,count=0;for(const r of rows){if(r[i]!=null&&Number.isFinite(r[i])){n+=r[i];count++}}return count?n:null;}
+function normalizeDyeingBreakdown(wb){
+ const floors=[],daily=[],reasonMap=new Map(),issues=[],groups=new Map(),seen=new Map();
+ const floorId=name=>{const key=db86Key(name);let i=floors.findIndex(x=>db86Key(x)===key);if(i<0){i=floors.length;floors.push(String(name).trim())}return i};
+ const read=(name,cls,isReason)=>{
+  const ws=wb.Sheets[name];if(!ws||!ws['!ref'])throw new Error('Missing sheet: '+name);
+  const range=XLSX.utils.decode_range(ws['!ref']),cell=(r,c)=>ws[XLSX.utils.encode_cell({r,c})],val=(r,c)=>cell(r,c)?.v;
+  if(db86Key(val(1,0))!==(isReason?'REASON':'DATE'))throw new Error('Missing required column '+(isReason?'Reason':'Date')+' in '+name+' row 2');
+  const pairs=[];for(let c=1;c<=range.e.c;c+=2){const fl=val(0,c);if(!fl)continue;if(db86Key(val(1,c))!=='LOSS KG'||db86Key(val(1,c+1))!=='LOSS TIME (MIN)')throw new Error('Missing required column Loss Kg / Loss Time (min) in '+name);const f=floorId(fl);if(pairs.some(p=>p[1]===f))throw new Error('Duplicate floor in '+name);pairs.push([c,f]);}if(!pairs.length)throw new Error('No floor columns in '+name);
+  for(let r=2;r<=range.e.r;r++){
+   const v=val(r,0);if(v==null||String(v).trim()===''||/^(grand total|total)$/i.test(String(v).trim()))continue;
+   const label=isReason?String(v).trim().replace(/\s+/g,' '):parseDate(v);if(!label||(!isReason&&!/^\d{4}-\d{2}-\d{2}$/.test(label)))throw new Error('Invalid date in '+name+' row '+(r+1));
+   for(const [c,f] of pairs){const readNum=(j,metric)=>{const x=cell(r,j),raw=x?.v;let n=x?.t==='e'?null:safeNum(raw);if(n===null||n<0){issues.push([name,r+1,label,cls,f,metric,String(x?.w??raw??'(blank)'),n===null?'Missing / invalid value':'Negative loss']);return null}return db86Round(n)};
+    const row=[label,cls,f,readNum(c,'Loss Kg'),readNum(c+1,'Loss Time (min)')];
+    if(isReason){const key=db86Key(label)+'|'+f,old=reasonMap.get(key);if(old){for(const j of [3,4])if(row[j]!=null)old[j]=(old[j]??0)+row[j];}else reasonMap.set(key,row);}
+    else {const key=label+'|'+cls+'|'+f;if(seen.has(key)){if(JSON.stringify(seen.get(key))!==JSON.stringify(row))throw new Error('Conflicting duplicate date/floor: '+name+' '+label+' '+floors[f]);continue;}seen.set(key,row);daily.push(row);for(const j of [3,4]){const k=cls+'|'+f+'|'+j;if(!groups.has(k))groups.set(k,[]);groups.get(k).push({row,j,sheet:name,sourceRow:r+1})}}
+   }
+  }
+ };
+ read(DB86_SHEETS[0],0,false);read(DB86_SHEETS[1],1,false);read(DB86_SHEETS[2],0,true);
+ // Conservative, disclosed extreme-value guard. Keep the original excluded value in the issue log.
+ for(const entries of groups.values()){const positive=entries.map(e=>e.row[e.j]).filter(n=>n>0).sort((a,b)=>a-b);if(positive.length<5)continue;const mid=Math.floor(positive.length/2),median=positive.length%2?positive[mid]:(positive[mid-1]+positive[mid])/2;for(const e of entries){const n=e.row[e.j];if(n!=null&&n>median*100){const [date,cls,f]=e.row;issues.push([e.sheet,e.sourceRow,date,cls,f,e.j===3?'Loss Kg':'Loss Time (min)',String(n),'Extreme value >100× median positive daily value']);e.row[e.j]=null}}}
+ const dates=[...new Set(daily.map(r=>r[0]))].sort();if(!dates.length)throw new Error('No dated summary rows found.');
+ return {floors,daily,reason:[...reasonMap.values()],issues,dates,meta:{dateFrom:dates[0],dateTo:dates.at(-1),reportedDays:dates.length,rows:daily.length,issueCount:issues.length}};
+}
+let db86Uploading=false;
+async function handleDyeingBreakdownUpload(){
+ const input=$('#db86File'),btn=$('#db86Upload'),status=$('#db86Status'),file=input?.files?.[0];if(!file){if(status)status.textContent='Choose Dyeing Machine Breakdown.xlsx.';return}if(!effectivePermissions().upload_breakdown_dyeing||db86Uploading)return;
+ if(!/\.xlsx$/i.test(file.name)||!file.size||file.size>BD_MAX_MB*1024*1024){status.textContent='Choose a non-empty .xlsx workbook up to '+BD_MAX_MB+' MB.';return}
+ db86Uploading=true;btn.disabled=true;
+ try{status.textContent='Reading summary and reason sheets…';await new Promise(r=>setTimeout(r,20));const src=normalizeDyeingBreakdown(XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false,cellFormula:false,cellHTML:false,cellStyles:false,sheets:DB86_SHEETS}));const now=new Date().toISOString();src.meta={...src.meta,fileName:file.name,uploadedAt:now};status.textContent='Saving compact source…';const saved=await saveDashboardSource('breakdown_dyeing',file.name,{dyeingBreakdown:src},now);state.data.dyeingBreakdown=src;state.data.uploadedAt=now;state.dyeingBreakdownFilters=null;const last=$('#lastUpdated');if(last)last.textContent='Last updated: '+new Date(now).toLocaleString();if(state.tab==='data'){renderData();const st=$('#db86Status');if(st)st.textContent='Published '+src.meta.reportedDays+' dates • '+src.issues.length+' flagged cells • '+tpFileSizeText(saved.storedBytes)+' payload.'}else if(state.tab==='breakdown_dyeing')render()}
+ catch(e){if(status)status.textContent=uploadErrorMessage(e,'Dyeing breakdown upload')}
+ finally{db86Uploading=false;btn.disabled=false}
+}
+function db86Defaults(src){const k=src.dates.at(-1)?.slice(0,7)||'';return {month:k?[k]:[],from:k?k+'-01':'',to:k?(k===daysSetupTodayISO().slice(0,7)?daysSetupYesterdayISO():bdMonthEnd(k)):'',floor:[],classes:[]}}
+function db86DateMatch(d,f){return (!f.from||d>=f.from)&&(!f.to||d<=f.to)&&(!f.month.length||f.month.some(k=>d.slice(0,7)===(k==='__RUNNING__'?daysSetupTodayISO().slice(0,7):k)))}
+function db86TopReasons(rows,metric){const map=new Map();for(const r of rows){const k=db86Key(r[0]);if(!map.has(k))map.set(k,{label:r[0],rows:[]});map.get(k).rows.push(r)}const list=[...map.values()].map(x=>({label:x.label,value:db86Sum(x.rows,metric)})).filter(x=>x.value>0).sort((a,b)=>b.value-a.value||a.label.localeCompare(b.label));const top=list.slice(0,10);if(list.length>10)top.push({label:'Others issue',value:list.slice(10).reduce((n,x)=>n+x.value,0)});return top}
+function db86AverageDays(src,rows,f){const dates=[...new Set(rows.map(r=>r[0]))],keys=[...new Set(dates.map(d=>d.slice(0,7)))],cutoff=daysSetupYesterdayISO();let total=0;for(const k of keys){const [y,m]=k.split('-').map(Number),rule=daysSetupRuleFor('breakdown_dyeing','Loss Qty',y,m),calc=daysSetupCalcRule(rule,y,m);if(!calc){total+=dates.filter(d=>d.startsWith(k)).length;continue}const first=k+'-01',last=bdMonthEnd(k),end=cutoff<last?cutoff:last,lo=f.from&&f.from>first?f.from:first,hi=f.to&&f.to<end?f.to:end;const elapsed=Math.max(0,(Date.parse(end)-Date.parse(first))/86400000+1),span=Math.max(0,(Date.parse(hi)-Date.parse(lo))/86400000+1);total+=elapsed?calc.gone*Math.min(1,span/elapsed):0}return total}
+function db86Chart(id,labels,sets,minutes=false,line=false,horizontal=false){const canvas=document.getElementById(id);if(!canvas)return;const dark=document.body.classList.contains('dark-mode'),grid=dark?'#31453c':'#eef1ef',txt=dark?'#b9c9c1':'#58635e',cols=['#087252','#3179a3','#d89c28','#8b64bf','#df7753','#599e96'];const ticks={font:{size:10},color:txt,callback:v=>minutes?db86Time(Number(v)):Number(v).toLocaleString()};const numeric={beginAtZero:true,grid:{color:grid},ticks,title:{display:true,text:minutes?'Hours:Minutes':'Ton',color:txt}},category={grid:{display:false},ticks:{font:{size:10},color:txt,maxRotation:0,autoSkip:!horizontal}};const c=new Chart(canvas,{type:line?'line':'bar',data:{labels,datasets:sets.map((x,i)=>({label:x.label,data:x.data,_db86Days:x._db86Days,borderColor:cols[i%cols.length],backgroundColor:cols[i%cols.length],borderWidth:line?2:0,borderRadius:3,pointRadius:labels.length>45?1:2,tension:.2,spanGaps:false}))},options:{indexAxis:horizontal?'y':'x',responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,color:txt}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.raw==null?'—':minutes?db86Time(c.raw):Number(c.raw).toFixed(2)+' T')}}},scales:horizontal?{x:numeric,y:category}:{x:category,y:numeric}}});c.$tpMinutes=minutes;state.charts.push(c)}
+function db86Table(rows){return tableHTML(rows,2000)}
+function renderDyeingBreakdown(){
+ metricCardSet([]);if(!canAccess('breakdown_dyeing')){$('#content').innerHTML='<div class="alert">Access not assigned.</div>';return}const src=state.data?.dyeingBreakdown;if(!src?.dates?.length){$('#content').innerHTML='<div class="alert"><b>Dyeing M/C Breakdown</b> — Upload Dyeing Machine Breakdown.xlsx in Data Management → Source Upload → M/C Breakdown.</div>';return}
+ const f=state.dyeingBreakdownFilters||(state.dyeingBreakdownFilters=db86Defaults(src)),floors=src.floors,selectedFloors=f.floor.length?floors.filter(x=>f.floor.includes(x)):floors,classes=f.classes.length?DB86_CLASSES.filter(x=>f.classes.includes(x)):DB86_CLASSES;
+ const filter=r=>selectedFloors.includes(floors[r[2]])&&classes.includes(DB86_CLASSES[r[1]]),rows=src.daily.filter(r=>db86DateMatch(r[0],f)&&filter(r)),dates=[...new Set(rows.map(r=>r[0]))].sort(),months=[...new Set(dates.map(d=>d.slice(0,7)))],availableMonths=[...new Set(src.dates.map(d=>d.slice(0,7)))];
+ const reasons=classes.includes(DB86_CLASSES[0])?src.reason.filter(r=>selectedFloors.includes(floors[r[2]])):[],reasonKg=db86TopReasons(reasons,3),reasonTime=db86TopReasons(reasons,4),bad=src.issues.filter(r=>r[0]!==DB86_SHEETS[2]&&db86DateMatch(r[2],f)&&selectedFloors.includes(floors[r[4]])&&classes.includes(DB86_CLASSES[r[3]])),reasonBad=src.issues.filter(r=>r[0]===DB86_SHEETS[2]&&selectedFloors.includes(floors[r[4]])&&classes.includes(DB86_CLASSES[0]));
+ const qty=db86Sum(rows,3),mins=db86Sum(rows,4),days=db86AverageDays(src,rows,f),cards=[kpi('Total loss quantity',ton(qty),days>0&&qty!=null?'Avg/day: '+ton(qty/days):'Selected period','rose'),kpi('Total loss duration',db86Time(mins),'Hours:Minutes • summed machine downtime','orange')];
+ for(const cls of DB86_CLASSES){const rs=rows.filter(r=>DB86_CLASSES[r[1]]===cls);cards.push(kpi(cls+' • Loss Qty',ton(db86Sum(rs,3)),'Recorded loss','teal'),kpi(cls+' • Loss Time',db86Time(db86Sum(rs,4)),'Hours:Minutes','blue'))}
+ const p=(title,note,id,wide=false)=>panel(title,note,`<div class="chart-wrap${wide?' tall':''}"><canvas id="${id}"></canvas></div>`,wide,true);
+ const summary=selectedFloors.flatMap(fl=>classes.map(cls=>{const rs=rows.filter(r=>floors[r[2]]===fl&&DB86_CLASSES[r[1]]===cls);return {Floor:fl,'Machine category':cls,'Loss Ton':db86Sum(rs,3)==null?'—':db86Round(db86Sum(rs,3)/1000),'Loss (HH:MM)':db86Time(db86Sum(rs,4)),'Excluded values':rs.reduce((n,r)=>n+(r[3]==null?1:0)+(r[4]==null?1:0),0)}}));
+ const issueRows=[...bad,...reasonBad].map(r=>({Sheet:r[0],Row:r[1],'Date / Reason':r[2],Category:DB86_CLASSES[r[3]],Floor:floors[r[4]],Metric:r[5],'Original value':r[6],Issue:r[7]}));
+ const reasonNote='Source provides whole-workbook ≥500 kg reason totals only; Floor filter applies. Month/date filters cannot apply; totals may differ from dated summaries. Top 10 by each metric, remaining reasons = Others issue.';
+ $('#content').innerHTML=`<section class="panel wide bd-filter"><div class="bd-heading"><div><h2>Dyeing • M/C Breakdown</h2><div class="note">Machine capacity loss & downtime | ${esc(src.meta.fileName||'Dyeing Machine Breakdown.xlsx')}</div></div><div><button class="btn" id="db86Reset">Reset</button> <button class="btn primary" id="db86Export">Export Excel</button></div></div><div class="filters">${ottMonthPickerHTML([],availableMonths,f.month)}<div class="filter-group"><span class="mini-label">From</span><input type="date" id="db86From" value="${esc(f.from)}"></div><div class="filter-group"><span class="mini-label">To</span><input type="date" id="db86To" value="${esc(f.to)}"></div>${ottMultiPickerHTML('db86Floor','Floor',floors,f.floor)}${ottMultiPickerHTML('db86Class','Machine capacity',DB86_CLASSES,f.classes)}</div><div class="note">${dates.length} source dates • ${selectedFloors.length} floors • ${classes.length} machine categories • ${bad.length} excluded summary cells in this selection</div>${bad.length?'<div class="source-warning"><b>Partial totals:</b> invalid, negative and extreme source values excluded. See Data Quality Issues below.</div>':''}</section>`+`<section class="panel wide"><h3>Capacity loss & downtime overview</h3><div class="db86-cards">${cards.join('')}</div></section>`
+ +p('Daily loss quantity (Ton)','Floor • machine capacity category • average uses Days Setup where matched','db86DailyKg',true)+p('Daily loss time (HH:MM)','Floor • machine capacity category • average uses Days Setup where matched','db86DailyTime',true)+p('Monthly loss quantity (Ton)','Floor • machine capacity category','db86MonthKg',true)+p('Monthly loss time (HH:MM)','Floor • machine capacity category','db86MonthTime',true)+p('Floor-wise loss quantity (Ton)','Comparison of ≥500 kg and <500 kg machines','db86FloorKg')+p('Floor-wise loss time (HH:MM)','Comparison of ≥500 kg and <500 kg machines','db86FloorTime')+p('Machine category loss quantity (Ton)','Floor-wise comparison','db86ClassKg')+p('Machine category loss time (HH:MM)','Floor-wise comparison','db86ClassTime')
+ +`<section class="panel wide"><h3>Loss reason analysis — ≥500 kg MC only</h3><div class="source-warning">${esc(reasonNote)}${reasonBad.length?' '+reasonBad.length+' invalid reason cells excluded.':''}</div>${!classes.includes(DB86_CLASSES[0])?'<div class="alert">Reason data for &lt;500 kg machines is not provided in this workbook.</div>':''}</section>`+(reasons.length?p('Top 10 loss reasons — quantity (Ton)','Whole-workbook reason summary • floor filter only','db86ReasonKg',true)+p('Top 10 loss reasons — time (HH:MM)','Whole-workbook reason summary • floor filter only','db86ReasonTime',true):'')
+ +panel('Floor & machine category summary','Selected date range; loss time shown in hours:minutes',db86Table(summary),true)+panel('Data quality issues','Excluded cells • original values retained for correction and re-upload',db86Table(issueRows),true);
+ const groups=selectedFloors.flatMap(fl=>classes.map(cls=>({label:fl+' • '+cls,rows:rows.filter(r=>floors[r[2]]===fl&&DB86_CLASSES[r[1]]===cls)}))),series=(labels,metric,month)=>groups.map(g=>{const index=new Map();for(const r of g.rows){const key=month?r[0].slice(0,7):r[0];if(!index.has(key))index.set(key,[]);index.get(key).push(r)}return {label:g.label+(metric===3?' (T)':''),_db86Days:month?null:db86AverageDays(src,g.rows,f),data:labels.map(d=>{const n=db86Sum(index.get(d)||[],metric);return n==null?null:metric===3?n/1000:n})}});
+ for(const [suffix,metric] of [['Kg',3],['Time',4]]){const time=metric===4;db86Chart('db86Daily'+suffix,dates,series(dates,metric,false),time,true);db86Chart('db86Month'+suffix,months,series(months,metric,true),time);const val=rs=>{const n=db86Sum(rs,metric);return n==null?null:time?n:n/1000};db86Chart('db86Floor'+suffix,selectedFloors,classes.map(cls=>({label:cls+(time?'':' (T)'),data:selectedFloors.map(fl=>val(rows.filter(r=>floors[r[2]]===fl&&DB86_CLASSES[r[1]]===cls)))})),time);db86Chart('db86Class'+suffix,classes,selectedFloors.map(fl=>({label:fl+(time?'':' (T)'),data:classes.map(cls=>val(rows.filter(r=>floors[r[2]]===fl&&DB86_CLASSES[r[1]]===cls)))})),time);}
+ if(reasons.length){db86Chart('db86ReasonKg',reasonKg.map(x=>x.label),[{label:'Loss (T)',data:reasonKg.map(x=>x.value/1000)}],false,false,true);db86Chart('db86ReasonTime',reasonTime.map(x=>x.label),[{label:'Loss time',data:reasonTime.map(x=>x.value)}],true,false,true)}
+ const bind=(id,key)=>{const search=$('#'+id+'Search');search.oninput=()=>{const q=search.value.toLowerCase();$$('#'+id+'List .ott-multi-option').forEach(el=>el.classList.toggle('hidden',!el.dataset.multiSearch.includes(q)))};$('#'+id+'Apply').onclick=()=>{f[key]=$$('.'+id+'Box').filter(x=>x.checked).map(x=>x.value);render()};$('#'+id+'Clear').onclick=()=>{f[key]=[];render()}};bind('db86Floor','floor');bind('db86Class','classes');
+ $('#ottMonthApply').onclick=()=>{f.month=$$('.ottMonthBox').filter(x=>x.checked).map(x=>x.value);const keys=f.month.map(k=>k==='__RUNNING__'?daysSetupTodayISO().slice(0,7):k).sort();f.from=keys.length?keys[0]+'-01':'';f.to=keys.length?(keys.at(-1)===daysSetupTodayISO().slice(0,7)?daysSetupYesterdayISO():bdMonthEnd(keys.at(-1))):'';render()};$('#ottMonthAll').onclick=()=>{f.month=[];f.from='';f.to='';render()};$('#db86From').onchange=e=>{f.from=e.target.value;render()};$('#db86To').onchange=e=>{f.to=e.target.value;render()};$('#db86Reset').onclick=()=>{state.dyeingBreakdownFilters=db86Defaults(src);render()};
+ $('#db86Export').onclick=()=>{const wb=XLSX.utils.book_new(),add=(name,records)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(records),name);add('Floor and capacity',summary);add('Daily detail',rows.map(r=>({Date:r[0],Floor:floors[r[2]],Category:DB86_CLASSES[r[1]],'Loss Kg':r[3]??'','Loss minutes':r[4]??'','Loss HH:MM':db86Time(r[4])})));add('Top reasons Qty',reasonKg.map(x=>({Reason:x.label,'Loss Kg':x.value,Scope:'Whole-workbook ≥500 kg • floor filter only'})));add('Top reasons Time',reasonTime.map(x=>({Reason:x.label,'Loss minutes':x.value,'Loss HH:MM':db86Time(x.value),Scope:'Whole-workbook ≥500 kg • floor filter only'})));add('Data quality issues',issueRows);XLSX.writeFile(wb,'Dyeing_MC_Breakdown.xlsx',{compression:true})};
+}
+
 function renderData(){
   metricCardSet([]);
   const d=state.data||{},df=d.departmentFiles||{},ott=d.ottSources||{},lockDetails=d.lockPlanDetails||{},pmcUrgent=d.pmcUrgent||{},dailySummary=d.dailySummary||{},p=effectivePermissions();
@@ -9587,7 +9660,8 @@ function renderData(){
   const opsSection=section('dmOpsSection','ops','Daily & Lock Plan Data','Operational daily production and detailed Lock Plan event sources.',opsCards,`${loadedOps}/${opsCards.length} loaded`);
 
   const bmeta=d.finishingBreakdown?.meta||{},bdSource=sourceCard({perm:'upload_breakdown_finishing',title:'Finishing M/C Breakdown',group:'ops',icon:'MC',workbook:'Finishing MC Breakdown (Format 02).xlsx',sheets:'Daily Summary_Time • Daily Summary_Kg • Daily Prod_kg • Capacity',maxMb:BD_MAX_MB,inputId:'bdFileInput',buttonId:'bdUploadBtn',statusId:'bdUploadStatus',buttonText:'Upload / Replace',fileName:bmeta.fileName,updated:bmeta.uploadedAt,periodText:period(bmeta),loaded:!!d.finishingBreakdown?.dates?.length,pills:[`${bmeta.machines||0} machines`,`${bmeta.reportedDays||0} active dates`],note:'Format 02 recommended. Shutdown events are counted separately from hours.'});
-  const bdCards=[bdSource].filter(Boolean),bdLoaded=bdSource&&d.finishingBreakdown?.dates?.length?1:0,bdSection=section('dmBreakdownSection','ops','M/C Breakdown','Finishing breakdown source. Additional departments can be added separately.',bdCards,`${bdLoaded}/${bdCards.length} loaded`);
+  const db86Meta=d.dyeingBreakdown?.meta||{},db86Source=sourceCard({perm:'upload_breakdown_dyeing',title:'Dyeing M/C Breakdown',group:'ops',icon:'MC',workbook:'Dyeing Machine Breakdown.xlsx',sheets:'Summary_=or >500kg MC • Summary_<500 kg MC • Loss Reason_=or >500kg MC',maxMb:BD_MAX_MB,inputId:'db86File',buttonId:'db86Upload',statusId:'db86Status',buttonText:'Upload / Replace',fileName:db86Meta.fileName,updated:db86Meta.uploadedAt,periodText:period(db86Meta),loaded:!!d.dyeingBreakdown?.dates?.length,pills:[`${db86Meta.reportedDays||0} dates`,`${db86Meta.issueCount||0} flagged cells`],note:'Loss minutes → HH:MM. Reason summary is ≥500 kg only and not dated.'});
+  const bdCards=[bdSource,db86Source].filter(Boolean),bdLoaded=Number(!!(bdSource&&d.finishingBreakdown?.dates?.length))+Number(!!(db86Source&&d.dyeingBreakdown?.dates?.length)),bdSection=section('dmBreakdownSection','ops','M/C Breakdown','Finishing and Dyeing breakdown sources.',bdCards,`${bdLoaded}/${bdCards.length} loaded`);
   const closureCards=[closureSource].filter(Boolean),loadedClosure=closureRows.length&&closureSource?1:0;
   const closureSection=section('dmClosureSection','ops','Order Closure Updates','Shared completion and delivery status workbook.',closureCards,`${loadedClosure}/${closureCards.length} loaded`);
   const visibleTotal=kpiSources.length+ottSources.length+opsCards.length+closureCards.length+bdCards.length;
@@ -9647,6 +9721,7 @@ function renderData(){
   bind('pmcUrgentUploadBtn','upload_pmc_urgent',handlePmcUrgentUpload);
   const closureInput=$('#orderClosureFileInput');if(closureInput)closureInput.accept='.xlsb,.xlsx,.xls,.xlsm,.csv';
   bind('bdUploadBtn','upload_breakdown_finishing',handleBreakdownUpload);
+  bind('db86Upload','upload_breakdown_dyeing',handleDyeingBreakdownUpload);
   bind('orderClosureUploadBtn','upload_order_closure',handleOrderClosureUpload);
 
   let healthMode='all';
@@ -9696,7 +9771,7 @@ function render(){
   const isOtt=OTT_TABS.includes(state.tab),isKpi=KPI_TABS.includes(state.tab),
         isLockDetails=['lock_board','lock_event'].includes(state.tab),isDaily=state.tab==='daily_summary',
         isMonitor=state.tab==='supabase_monitor',isDays=state.tab==='days_setup',
-        special=['data','days_setup','target_setup','converter','order_closure','breakdown_finishing','users','supabase_monitor'].includes(state.tab)||isOtt||isLockDetails||isDaily;
+        special=['data','days_setup','target_setup','converter','order_closure','breakdown_finishing','breakdown_dyeing','users','supabase_monitor'].includes(state.tab)||isOtt||isLockDetails||isDaily;
   $('.toolbar').classList.toggle('hidden',special);$('#exportBtn').classList.toggle('hidden',special||isKpi);
   const isOverview=state.tab==='overview';
   $('.toolbar')?.classList.toggle('overview-toolbar',isOverview);
@@ -9713,7 +9788,7 @@ function render(){
   $$('.kpi-submenu button[data-tab],.ott-submenu button[data-tab],.lock-submenu button[data-tab],.data-submenu button[data-tab],.nav>button[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===state.tab));
   const kb=$('#kpiBoardBtn');if(kb)kb.classList.toggle('active',KPI_TABS.includes(state.tab));
   const ob=$('#ottBoardBtn');if(ob)ob.classList.toggle('active',OTT_TABS.includes(state.tab));
-  $('#bdMenuBtn')?.classList.toggle('active',state.tab==='breakdown_finishing');
+  $('#bdMenuBtn')?.classList.toggle('active',['breakdown_finishing','breakdown_dyeing'].includes(state.tab));
   const lb=$('#lockDetailsBtn');if(lb)lb.classList.toggle('active',['lock_board','lock_event'].includes(state.tab));
   const db=$('#dataManagementBtn');if(db)db.classList.toggle('active',['data','days_setup','target_setup'].includes(state.tab));
 
@@ -9721,7 +9796,7 @@ function render(){
     overview:renderOverview,dyeing:renderDyeing,knitting:renderKnitting,finishing:renderFinishing,delivery:renderDelivery,yarn:renderYarnDyeing,chemical:renderChemicalLab,etl:renderETL,
     ott_yarn:()=>renderOTTDept('ott_yarn'),ott_knitting:()=>renderOTTDept('ott_knitting'),ott_dyeing:()=>renderOTTDept('ott_dyeing'),ott_delivery:()=>renderOTTDept('ott_delivery'),ott_lock:()=>renderOTTDept('ott_lock'),ott_booking:renderOTTBooking,ott_overall:renderOTTOverall,
     lock_board:renderLockPlanDetailsBoard,lock_event:renderLockPlanEventDetail,daily_summary:renderDailySummary,
-    data:renderData,days_setup:renderDaysSetup,target_setup:renderTargetSetup,converter:renderConverterStudio,order_closure:renderOrderClosure,breakdown_finishing:renderBreakdownFinishing,supabase_monitor:renderSupabaseMonitor,users:renderUsers
+    data:renderData,days_setup:renderDaysSetup,target_setup:renderTargetSetup,converter:renderConverterStudio,order_closure:renderOrderClosure,breakdown_finishing:renderBreakdownFinishing,breakdown_dyeing:renderDyeingBreakdown,supabase_monitor:renderSupabaseMonitor,users:renderUsers
   };
   if(isKpi)renderKpiToolbarHeading(state.tab);else renderKpiToolbarHeading(null);
   (fns[state.tab]||renderOverview)();
@@ -9747,7 +9822,7 @@ function toggleTheme(){applyTheme(document.body.classList.contains('dark-mode')?
 function chartLooksPercent(title,chart){if(chart?.$tpPercent)return true;return /%|utilization|\bott\b|rft|efficiency|qc hold|rejection|jhut|conditional pass|inspection pass|on time|reprocess %|share|\bmlt\b|refinish/i.test(String(title||''))}
 function formatChartDataValue(v,isPct,isDuration=false){if(v===null||v===undefined||v==='')return '—';if(isDuration)return formatDuration(v,true);const n=Number(v);if(!Number.isFinite(n))return esc(v);if(isPct)return (n*100).toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1})+'%';return n.toLocaleString(undefined,{maximumFractionDigits:2})}
 function compactChartLabelValue(v,isPct,isDuration=false){if(isDuration)return formatDuration(v,false);const n=Number(v);if(!Number.isFinite(n))return '';if(isPct)return (n*100).toFixed(Math.abs(n*100)>=10?0:1)+'%';const a=Math.abs(n);if(a>=1000000)return (n/1000000).toFixed(a>=10000000?0:1)+'M';if(a>=1000)return (n/1000).toFixed(a>=100000?0:1)+'K';if(a>=100)return Math.round(n).toLocaleString();if(a>=10)return n.toFixed(1).replace(/\.0$/,'');return n.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')}
-const tpChartValueLabels={id:'tpChartValueLabels',afterDatasetsDraw(chart,args,opts){if(opts?.display===false)return;const panel=chart.canvas?.closest('.panel'),title=panel?.querySelector('h3')?.textContent||'',isPct=chartLooksPercent(title,chart),isDuration=!!chart?.$tpDuration,ctx=chart.ctx,area=chart.chartArea;if(!area)return;const dark=document.body.classList.contains('dark-mode'),isHorizontal=chart.options?.indexAxis==='y',labels=chart.data?.labels||[],visibleSets=chart.data?.datasets?.filter((_,i)=>!chart.getDatasetMeta(i).hidden)||[],full=panel&&document.fullscreenElement===panel;const perSeriesTarget=isHorizontal?labels.length:Math.max(6,Math.floor(area.width/(full?38:58))),step=Math.max(1,Math.ceil(labels.length/perSeriesTarget));ctx.save();ctx.font=`600 ${full?10:9}px Inter,Arial,sans-serif`;ctx.textBaseline='middle';chart.data.datasets.forEach((ds,di)=>{const meta=chart.getDatasetMeta(di);if(meta.hidden)return;const stroke=ds.borderColor||ds.backgroundColor||'#087252';meta.data.forEach((el,i)=>{if(!isHorizontal&&i%step!==0&&i!==labels.length-1)return;const raw=Array.isArray(ds.data)?ds.data[i]:null,n=typeof raw==='object'&&raw!==null?(raw.y??raw.x):raw;if(n===null||n===undefined||!Number.isFinite(Number(n)))return;const text=compactChartLabelValue(n,isPct,isDuration);if(!text)return;ctx.save();const metrics=ctx.measureText(text),pad=2,bg=dark?'rgba(16,35,28,.82)':'rgba(255,255,255,.82)',fg=dark?'#e8f4ee':'#41514a';if(isHorizontal){let x=el.x+5,align='left';if(x+metrics.width+pad*2>area.right){x=el.x-5;align='right'}ctx.textAlign=align;const rx=align==='left'?x-pad:x-metrics.width-pad,ry=el.y-7;ctx.fillStyle=bg;ctx.fillRect(rx,ry,metrics.width+pad*2,14);ctx.fillStyle=fg;ctx.fillText(text,x,el.y)}else{let x=el.x,y=el.y-(8+((di%3)*11));if(y<area.top+8)y=el.y+10+((di%3)*11);x=Math.max(area.left+metrics.width/2+2,Math.min(area.right-metrics.width/2-2,x));ctx.textAlign='center';ctx.fillStyle=bg;ctx.fillRect(x-metrics.width/2-pad,y-7,metrics.width+pad*2,14);ctx.fillStyle=fg;ctx.fillText(text,x,y)}ctx.restore()})});ctx.restore()}};
+const tpChartValueLabels={id:'tpChartValueLabels',afterDatasetsDraw(chart,args,opts){if(opts?.display===false)return;const panel=chart.canvas?.closest('.panel'),title=panel?.querySelector('h3')?.textContent||'',isPct=chartLooksPercent(title,chart),isDuration=!!chart?.$tpDuration,ctx=chart.ctx,area=chart.chartArea;if(!area)return;const dark=document.body.classList.contains('dark-mode'),isHorizontal=chart.options?.indexAxis==='y',labels=chart.data?.labels||[],visibleSets=chart.data?.datasets?.filter((_,i)=>!chart.getDatasetMeta(i).hidden)||[],full=panel&&document.fullscreenElement===panel;const perSeriesTarget=isHorizontal?labels.length:Math.max(6,Math.floor(area.width/(full?38:58))),step=Math.max(1,Math.ceil(labels.length/perSeriesTarget));ctx.save();ctx.font=`600 ${full?10:9}px Inter,Arial,sans-serif`;ctx.textBaseline='middle';chart.data.datasets.forEach((ds,di)=>{const meta=chart.getDatasetMeta(di);if(meta.hidden)return;const stroke=ds.borderColor||ds.backgroundColor||'#087252';meta.data.forEach((el,i)=>{if(!isHorizontal&&i%step!==0&&i!==labels.length-1)return;const raw=Array.isArray(ds.data)?ds.data[i]:null,n=typeof raw==='object'&&raw!==null?(raw.y??raw.x):raw;if(n===null||n===undefined||!Number.isFinite(Number(n)))return;const text=(chart.$tpMinutes||/^db86.*Time$/.test(chart.canvas?.id||''))?db86Time(Number(n)):compactChartLabelValue(n,isPct,isDuration);if(!text)return;ctx.save();const metrics=ctx.measureText(text),pad=2,bg=dark?'rgba(16,35,28,.82)':'rgba(255,255,255,.82)',fg=dark?'#e8f4ee':'#41514a';if(isHorizontal){let x=el.x+5,align='left';if(x+metrics.width+pad*2>area.right){x=el.x-5;align='right'}ctx.textAlign=align;const rx=align==='left'?x-pad:x-metrics.width-pad,ry=el.y-7;ctx.fillStyle=bg;ctx.fillRect(rx,ry,metrics.width+pad*2,14);ctx.fillStyle=fg;ctx.fillText(text,x,el.y)}else{let x=el.x,y=el.y-(8+((di%3)*11));if(y<area.top+8)y=el.y+10+((di%3)*11);x=Math.max(area.left+metrics.width/2+2,Math.min(area.right-metrics.width/2-2,x));ctx.textAlign='center';ctx.fillStyle=bg;ctx.fillRect(x-metrics.width/2-pad,y-7,metrics.width+pad*2,14);ctx.fillStyle=fg;ctx.fillText(text,x,y)}ctx.restore()})});ctx.restore()}};
 Chart.register(tpChartValueLabels);
 
 /* v83: chart series averages and zero-volume buyer suppression. */
@@ -9765,6 +9840,7 @@ function v83SeriesAverage(chart,ds){
   const id=chart.canvas?.id||'',label=ds.label||'Value',values=(ds.data||[]).filter(v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))).map(Number);
   if(!values.length)return '—';
   let value=values.reduce((a,b)=>a+b,0)/values.length;
+  if(/^db86Daily/.test(id)&&ds._db86Days!=null){if(ds._db86Days<=0)return '—';value=values.reduce((a,b)=>a+b,0)/ds._db86Days}
   if(id==='dyeBatch'){const n=dyeBatchDayAverage(groupDyeingByDate(dyeingBuyerRows()),'Batch/MC/Day ('+label+')');return n===null?'—':n.toFixed(2)}
   const percent=ds.yAxisID==='yPct'||chart.$tpPercent===true;
   if(id==='delDelivered'){const b=v83DeliveryAverage(deliveryDateRows(),'delivery','Delivered','Delivered');value=b.value;if(value===null)return '—'}
@@ -9783,6 +9859,7 @@ function v83SeriesAverage(chart,ds){
     if(days>0)value=values.reduce((a,b)=>a+b,0)/days;
     else return '—';
   }
+  if(chart.$tpMinutes||/^db86.*Time$/.test(id))return db86Time(value);
   if(chart.$tpDuration)return formatDuration(value,true);
   if(percent)return (value*100).toFixed(1)+'%';
   if(/^bd/.test(id)&&/%/.test(label))return value.toFixed(1)+'%';
@@ -9819,7 +9896,7 @@ Chart.defaults.font.size=11;
 Chart.defaults.font.weight='600';
 Chart.defaults.plugins.legend.labels.font={size:11,weight:'700'};
 
-function showPanelChartData(btn){const panel=btn?.closest('.panel'),canvas=panel?.querySelector('canvas');if(!canvas)return;const chart=Chart.getChart(canvas);if(!chart)return;const title=panel.querySelector('h3')?.textContent||'Chart Data',labels=chart.data?.labels||[],sets=chart.data?.datasets||[],isPct=chartLooksPercent(title,chart),isDuration=!!chart?.$tpDuration,modal=$('#chartDataModal');$('#chartDataTitle').textContent=title+' — Data';$('#chartDataMeta').textContent=`${labels.length.toLocaleString()} plotted point${labels.length===1?'':'s'} • ${sets.length} series`;let html='<div class="table-wrap" style="max-height:68vh"><table><thead><tr><th>Label</th>'+sets.map(s=>`<th>${esc(s.label||'Value')}</th>`).join('')+'</tr></thead><tbody>';for(let i=0;i<labels.length;i++){html+=`<tr><td>${esc(labels[i]??'')}</td>`+sets.map(ds=>`<td class="num">${formatChartDataValue(ds.data?.[i],ds.yAxisID==='yPct'||(ds.yAxisID!=='yQty'&&isPct),isDuration)}</td>`).join('')+'</tr>'}html+='</tbody></table></div>';$('#chartDataBody').innerHTML=html;modal.classList.remove('hidden');document.body.style.overflow='hidden'}
+function showPanelChartData(btn){const panel=btn?.closest('.panel'),canvas=panel?.querySelector('canvas');if(!canvas)return;const chart=Chart.getChart(canvas);if(!chart)return;const title=panel.querySelector('h3')?.textContent||'Chart Data',labels=chart.data?.labels||[],sets=chart.data?.datasets||[],isPct=chartLooksPercent(title,chart),isDuration=!!chart?.$tpDuration,modal=$('#chartDataModal');$('#chartDataTitle').textContent=title+' — Data';$('#chartDataMeta').textContent=`${labels.length.toLocaleString()} plotted point${labels.length===1?'':'s'} • ${sets.length} series`;let html='<div class="table-wrap" style="max-height:68vh"><table><thead><tr><th>Label</th>'+sets.map(s=>`<th>${esc(s.label||'Value')}</th>`).join('')+'</tr></thead><tbody>';for(let i=0;i<labels.length;i++){html+=`<tr><td>${esc(labels[i]??'')}</td>`+sets.map(ds=>`<td class="num">${chart.$tpMinutes?db86Time(ds.data?.[i]):formatChartDataValue(ds.data?.[i],ds.yAxisID==='yPct'||(ds.yAxisID!=='yQty'&&isPct),isDuration)}</td>`).join('')+'</tr>'}html+='</tbody></table></div>';$('#chartDataBody').innerHTML=html;modal.classList.remove('hidden');document.body.style.overflow='hidden'}
 function closeChartData(){const modal=$('#chartDataModal');if(modal)modal.classList.add('hidden');document.body.style.overflow=''}
 let lastPanelFullscreen=null;
 function resizeAllChartsToContainers(){requestAnimationFrame(()=>requestAnimationFrame(()=>{state.charts.forEach(c=>{const wrap=c.canvas?.closest('.chart-wrap');if(!wrap)return;const w=Math.max(1,Math.floor(wrap.clientWidth)),h=Math.max(1,Math.floor(wrap.clientHeight));c.resize(w,h)})}))}
@@ -10033,7 +10110,7 @@ const sb=supabase.createClient(window.APP_CONFIG.SUPABASE_URL,window.APP_CONFIG.
 const DASHBOARD_SOURCE_ROWS={
   main:1,daily:2,
   dyeing:10,knitting:11,finishing:12,delivery:13,yarn:14,chemical:15,etl:16,targets:17,
-  ott_yarn:20,ott_knitting:21,ott_dyeing:22,ott_delivery:23,ott_lock:24,lock_details:25,pmc_urgent:26,days_setup:27,order_closure:28,target_setup:29,breakdown_finishing:30
+  ott_yarn:20,ott_knitting:21,ott_dyeing:22,ott_delivery:23,ott_lock:24,lock_details:25,pmc_urgent:26,days_setup:27,order_closure:28,target_setup:29,breakdown_finishing:30,breakdown_dyeing:31
 };
 const DASHBOARD_SOURCE_IDS=Object.values(DASHBOARD_SOURCE_ROWS);
 function dashboardSourceRowId(key){return DASHBOARD_SOURCE_ROWS[key]||null}
@@ -10107,7 +10184,7 @@ async function saveDashboardSource(key,fileName,payload,now=new Date().toISOStri
 function emptyDashboardData(){
   return{
     sheets:Object.fromEntries([...REQUIRED_SHEETS,...DYEING_SHEETS,...KNITTING_SHEETS,...FINISHING_SHEETS,...DELIVERY_SHEETS,...YARN_DYEING_SHEETS,...CHEMICAL_LAB_SHEETS,...ETL_SHEETS].map(s=>[s,[]])),
-    departmentFiles:{},targets:[],ottSources:{},lockPlanDetails:{events:[],meta:{}},pmcUrgent:{rows:[],meta:{}},dailySummary:{rows:[],meta:{}},daysSetup:{rows:[],meta:{}},orderClosure:{rows:[],meta:{}},monthlyTargets:{months:{},meta:{}},finishingBreakdown:null,
+    departmentFiles:{},targets:[],ottSources:{},lockPlanDetails:{events:[],meta:{}},pmcUrgent:{rows:[],meta:{}},dailySummary:{rows:[],meta:{}},daysSetup:{rows:[],meta:{}},orderClosure:{rows:[],meta:{}},monthlyTargets:{months:{},meta:{}},finishingBreakdown:null,dyeingBreakdown:null,
     fileName:'No workbook uploaded',uploadedAt:null
   }
 }
@@ -10124,6 +10201,7 @@ function mergeDashboardSource(target,payload){
   if(payload.orderClosure)target.orderClosure=payload.orderClosure;
   if(payload.monthlyTargets)target.monthlyTargets=payload.monthlyTargets;
   if(payload.finishingBreakdown)target.finishingBreakdown=payload.finishingBreakdown;
+  if(payload.dyeingBreakdown)target.dyeingBreakdown=payload.dyeingBreakdown;
   return target
 }
 
@@ -10223,7 +10301,7 @@ async function loadData(){
   merged.lockPlanDetails=merged.lockPlanDetails||{events:[],meta:{}};merged.pmcUrgent=merged.pmcUrgent||{rows:[],meta:{}};merged.dailySummary=merged.dailySummary||{rows:[],meta:{}};merged.daysSetup=merged.daysSetup||{rows:[],meta:{}};
   const latest=decoded.map(r=>r.uploaded_at).filter(Boolean).sort().at(-1)||main?.uploaded_at||null;
   merged.uploadedAt=latest;state.data=merged;
-  state.breakdownFilters=null;
+  state.breakdownFilters=null;state.dyeingBreakdownFilters=null;
   setFilterDefaults();
   document.getElementById('lastUpdated').textContent=latest?'Last updated: '+new Date(latest).toLocaleString():'';
   render()
