@@ -4330,7 +4330,7 @@ function v83DeliveryAverage(rows,tab,topic,field){
     const sourceTopic=topic==='Delivered Avg/day'?'Delivered':topic;
     const rule=daysSetupRuleFor(tab,topic,y,m)||(tab==='overview'?daysSetupRuleFor('delivery',sourceTopic,y,m):null);
     if(rule){
-      const calc=daysSetupCalcRule(rule,y,m),first=key+'-01',last=bdMonthEnd(key),today=ottLocalISO(new Date()),end=today<last?today:last;
+      const calc=daysSetupCalcRule(rule,y,m),first=key+'-01',last=bdMonthEnd(key),cutoff=daysSetupYesterdayISO(),end=cutoff<last?cutoff:last;
       const from=$('#fromDate')?.value||first,to=$('#toDate')?.value||end,lo=from>first?from:first,hi=to<end?to:end;
       const elapsed=Math.max(0,(Date.parse(end)-Date.parse(first))/86400000+1),span=Math.max(0,(Date.parse(hi)-Date.parse(lo))/86400000+1);
       days+=elapsed?calc.gone*Math.min(1,span/elapsed):0;kg+=sum(rs,field);configured++;
@@ -6668,9 +6668,7 @@ function dailyMonthLabel(key){
   const d=new Date(key+'-01T00:00:00');return isNaN(d)?key:d.toLocaleDateString(undefined,{month:'long',year:'numeric'})
 }
 function dailySummaryMonths(){return[...new Set([...dailySummaryRows().map(r=>dailyMonthKey(r.Date)).filter(Boolean),...Object.keys(state.data?.monthlyTargets?.months||{})])].sort()}
-function dailyYesterdayISO(){
-  const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-1);return ottLocalISO(d)
-}
+function dailyYesterdayISO(){return daysSetupYesterdayISO()}
 function dailyDefaultReportDate(month){
   const rows=dailySummaryRows().filter(r=>dailyMonthKey(r.Date)===month),dates=rows.map(r=>r.Date).sort();
   if(!dates.length)return'';
@@ -6770,8 +6768,11 @@ function dailyReportGoneDays(metric){
   const day=dailyDateParts(report);if(!day)return 0;
   if(info.rule){
     const calc=daysSetupCalcRule(info.rule,y,m);
-    // Never exceed the configured elapsed days or the selected date's elapsed days.
-    return Math.max(0,Math.min(calc.gone,info.consider,day.getDate()-calc.adjust));
+    if(dailyIsFinalReport()&&calc.periodState==='past')return calc.gone;
+    // The selected report date already represents the included production day.
+    // Apply Days Adjust once; no extra subtraction for yesterday or clock-based cap.
+    const limit=calc.periodState==='past'?calc.gone:info.consider;
+    return Math.max(0,Math.min(limit,day.getDate()-calc.adjust));
   }
   return Math.max(0,Math.min(info.consider,dailyNonFridayDays(key+'-01',report)))
 }
@@ -8200,9 +8201,9 @@ function renderSupabaseMonitor(){
 
 /* ================= v64 CENTRAL DAYS SETUP =================
    Rules are saved by Year + Month and can target Menu/Submenu/Topic.
-   Days Gone includes the first day of the month:
-      inclusive elapsed calendar days - Days Adjust
-   then it is capped by Days Consider.
+   Days Gone counts completed days through yesterday (Bangladesh time),
+   less Days Adjust, capped at Days Consider. Report-date calculations
+   include the selected report date.
 =========================================================== */
 
 function daysSetupSig(v){
@@ -8429,38 +8430,28 @@ function daysSetupRuleFor(tab,topic,year,month){
   return candidates.sort((a,b)=>score(b)-score(a))[0]
 }
 
-function daysSetupCalcRule(rule,year,month){
+// v84: Bangladesh business dates; the current day is not yet a completed day.
+function daysSetupTodayISO(now=new Date()){
+  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dhaka',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+  const get=type=>parts.find(p=>p.type===type).value;
+  return `${get('year')}-${get('month')}-${get('day')}`
+}
+function daysSetupYesterdayISO(now=new Date()){
+  const d=new Date(daysSetupTodayISO(now)+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)
+}
+function daysSetupCalcRule(rule,year,month,now=new Date()){
   if(!rule)return null;
   const consider=Math.max(0,Math.round(Number(rule.daysConsider)||0)),
         adjust=Math.max(0,Math.round(Number(rule.daysAdjust)||0)),
-        start=new Date(Number(year),Number(month)-1,1),
-        end=new Date(Number(year),Number(month),0),
-        today=new Date();
-  today.setHours(0,0,0,0);
-  start.setHours(0,0,0,0);end.setHours(0,0,0,0);
-
-  let elapsed=0,gone=0,left=0,periodState='future';
-
-  if(today>end){
-    // Closed/past month: no working days remain.
-    // Final realized days = configured Days Consider minus adjustment.
-    periodState='past';
-    elapsed=end.getDate();
-    gone=Math.max(0,consider-adjust);
-    left=0;
-  }else if(today>=start){
-    // Running/current month: include the first day of the month.
-    periodState='current';
-    elapsed=Math.floor((today-start)/86400000)+1;
-    gone=Math.max(0,Math.min(consider,elapsed-adjust));
-    left=Math.max(0,consider-gone);
-  }else{
-    // Future month has not started.
-    elapsed=0;
-    gone=0;
-    left=consider;
+        key=daysSetupMonthKey(year,month),today=daysSetupTodayISO(now),current=today.slice(0,7);
+  let elapsed=0,gone=0,left=consider,periodState='future';
+  if(key<current){
+    periodState='past';elapsed=new Date(Date.UTC(Number(year),Number(month),0)).getUTCDate();
+    gone=Math.max(0,consider-adjust);left=0;
+  }else if(key===current){
+    periodState='current';elapsed=Math.max(0,Number(today.slice(-2))-1);
+    gone=Math.max(0,Math.min(consider,elapsed-adjust));left=Math.max(0,consider-gone);
   }
-
   return{consider,adjust,elapsed,gone,left,periodState}
 }
 function daysSetupMonthKeysFromRange(from,to){
@@ -8497,11 +8488,11 @@ function daysSetupKpiGone(tab,topic,fallback,rows=null){
   if(!rows){const x=daysSetupBasis(tab,topic,{fallbackGone:fallback});return x.configured?x.gone:fallback}
   const dates=[...new Set(rows.map(r=>r.Date).filter(d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)))];
   if(!dates.length)return fallback;
-  const keys=[...new Set(dates.map(d=>d.slice(0,7)))],from=$('#fromDate')?.value||'',to=$('#toDate')?.value||'',today=ottLocalISO(new Date());
+  const keys=[...new Set(dates.map(d=>d.slice(0,7)))],from=$('#fromDate')?.value||'',to=$('#toDate')?.value||'',cutoff=daysSetupYesterdayISO();
   let configured=false,total=0;
   for(const key of keys){const [y,m]=key.split('-').map(Number),rule=daysSetupRuleFor(tab,topic,y,m),calc=daysSetupCalcRule(rule,y,m),n=dates.filter(d=>d.startsWith(key)).length;
     if(!calc){total+=n;continue}configured=true;
-    const first=key+'-01',last=bdMonthEnd(key),elapsedEnd=today<last?today:last;
+    const first=key+'-01',last=bdMonthEnd(key),elapsedEnd=cutoff<last?cutoff:last;
     const lo=from&&from>first?from:first,hi=to&&to<elapsedEnd?to:elapsedEnd;
     const span=Math.max(0,(Date.parse(hi)-Date.parse(lo))/86400000+1),elapsed=Math.max(0,(Date.parse(elapsedEnd)-Date.parse(first))/86400000+1);
     total+=elapsed?calc.gone*Math.min(1,span/elapsed):0;
@@ -8642,7 +8633,7 @@ function monthlyTargetDayInfo(metric,key){
 }
 function monthlyTargetLegacy(metric,key){return (metric.key==='dyeing'?metric.daily:dailyTargetOverride(metric))*monthlyTargetDayInfo(metric,key).consider}
 function monthlyTargetEffective(metric,key){return monthlyTargetSaved(metric,key)??monthlyTargetLegacy(metric,key)}
-function monthlyTargetPeriod(){const d=new Date();return daysSetupMonthKey(d.getFullYear(),d.getMonth()+1)}
+function monthlyTargetPeriod(){return daysSetupTodayISO().slice(0,7)}
 function monthlyTargetPrevious(key){const [y,m]=key.split('-').map(Number),d=new Date(y,m-2,1);return daysSetupMonthKey(d.getFullYear(),d.getMonth()+1)}
 function monthlyTargetUI(){return state.monthlyTargetUI||(state.monthlyTargetUI={period:monthlyTargetPeriod(),drafts:{},busy:false,message:''})}
 function monthlyTargetDraft(key){const ui=monthlyTargetUI();if(!Object.hasOwn(ui.drafts,key)){ui.drafts[key]={};monthlyTargetTopics().forEach(t=>{const n=monthlyTargetSaved(t,key);ui.drafts[key][t.key]=n===null?'':String(n)})}return ui.drafts[key]}
@@ -8714,13 +8705,13 @@ function renderDaysSetup(){
       </div>
     </div>
     <div class="days-setup-info">
-      <div><b>${esc(monthName)}</b><span>Month start is included automatically in Days Gone calculation; the start date stays hidden as requested.</span></div>
+      <div><b>${esc(monthName)}</b><span>Days Gone counts completed days through yesterday (Bangladesh time). The selected Daily Summary report date is included in its own calculation.</span></div>
       <div class="days-info-stat"><b>${rows.length}</b><span>rows this month</span></div>
       <div class="days-info-stat"><b>${total}</b><span>all saved/draft rows</span></div>
       <div class="days-info-stat"><b>${savedMeta.updatedAt?new Date(savedMeta.updatedAt).toLocaleDateString():'—'}</b><span>last saved</span></div>
     </div>
     <div class="days-formula-note">
-      <b>Calculation:</b> Current month: Days Gone = inclusive elapsed days − Days Adjust, capped at Days Consider.
+      <b>Calculation:</b> Current month: Days Gone = completed calendar days through yesterday − Days Adjust, capped at Days Consider (minimum 0).
       Closed/past month: Days Gone = Days Consider − Days Adjust and Days Left = 0.
       Only <b>Days Consider</b> and <b>Days Adjust</b> are editable day values.
     </div>
