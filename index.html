@@ -5891,6 +5891,13 @@ function renderOverview(){
     {label:'Overall RFT',data:c15.map(r=>safeNum(r['Overall RFT']))}
   ]);
 }
+// v85: use the existing Days Setup period denominator for each daily B/M/D series.
+function dyeBatchDayAverage(daily,field){
+  const valid=daily.filter(r=>safeNum(r[field])!==null);
+  if(!valid.length)return null;
+  const days=daysSetupKpiGone('dyeing',['Batch / MC / Day — EFL / EKL / Ext','Batch / MC / Day'],valid.length,valid);
+  return days>0?sum(valid,field)/days:null;
+}
 function renderDyeing(){
   const br=dyeingBuyerRows(),dr=dyeingDateRows(),buyers=kpiSelectedBuyers(),daily=groupDyeingByDate(br);
   if(!br.length&&!dr.length){metricCardSet([]);$('#content').innerHTML='<div class="alert">No Dyeing data uploaded yet. Go to Data Management and upload the Dyeing_Dashboard workbook containing Dyeing_Date_Buyer and Dyeing_Date.</div>';return}
@@ -5900,9 +5907,9 @@ function renderDyeing(){
   const ontime=buyers.length?avg(br,'On Time Target'):avg(dr,'On Time Target');
   const repE=sum(br,'Reprocess (EFL)'),repX=sum(br,'Reprocess (EKL+Ext)'),repEPct=prodE>0?repE/prodE:null,repXPct=prodX>0?repX/prodX:null;
   const rftE=avg(dr,'Dyeing RFT (EFL)'),rftX=avg(dr,'Dyeing RFT (EKL+Ext.)'),loadE=avg(dr,'Loading (EFL)'),loadX=avg(dr,'Loading (EKL+Ext)');
-  const batchE=avg(daily,'Batch/MC/Day (EFL)');
-  const batchK=avg(daily,'Batch/MC/Day (EKL)');
-  const batchExt=avg(daily,'Batch/MC/Day (Ext)');
+  const batchE=dyeBatchDayAverage(daily,'Batch/MC/Day (EFL)');
+  const batchK=dyeBatchDayAverage(daily,'Batch/MC/Day (EKL)');
+  const batchExt=dyeBatchDayAverage(daily,'Batch/MC/Day (Ext)');
   const ontimeValue=ontime===null?'—':`<span class="kpi-inline-target"><span class="good">Pass ${pct(ontime)}</span><span class="slash">•</span><span class="bad">Fail ${pct(Math.max(0,1-ontime))}</span></span>`;
   const buyerText=buyers.length===1?buyers[0]:buyers.length?`${buyers.length} buyers`:'All buyers';
   metricCardSet([
@@ -5917,14 +5924,14 @@ function renderDyeing(){
     kpi('Reprocess EFL / EKL+Ext',`<span class="kpi-inline-pair">${ton(repE)} <span class="slash">/</span> ${ton(repX)}</span>`,`% of Prod.: EFL ${pct(repEPct)} • EKL+Ext ${pct(repXPct)}`,'amber'),
     kpi('RFT EFL / EKL+Ext',`<span class="kpi-inline-pair">${pct(rftE)} <span class="slash">/</span> ${pct(rftX)}</span>`,'EFL / EKL+Ext • Overall date-wise','purple'),
     kpi('Loading EFL / EKL+Ext',`${pct(loadE)} <span class="slash">/</span> ${pct(loadX)}`,'EFL / EKL+Ext • Overall date-wise','blue'),
-    kpi('Batch / MC / Day — EFL / EKL / Ext',`<span class="kpi-inline-triple">${batchE===null?'—':batchE.toFixed(2)} <span class="slash">/</span> ${batchK===null?'—':batchK.toFixed(2)} <span class="slash">/</span> ${batchExt===null?'—':batchExt.toFixed(2)}</span>`,'Average of daily buyer-summed values • EFL / EKL / Ext','teal')
+    kpi('Batch / MC / Day — EFL / EKL / Ext',`<span class="kpi-inline-triple">${batchE===null?'—':batchE.toFixed(2)} <span class="slash">/</span> ${batchK===null?'—':batchK.toFixed(2)} <span class="slash">/</span> ${batchExt===null?'—':batchExt.toFixed(2)}</span>`,'Avg. by Days Setup • fallback: recorded days • EFL / EKL / Ext','teal')
   ]);
   const buyerSummary=buyerDyeingSummary(currentDateRows('Dyeing_Date_Buyer')).filter(x=>Number(x['Total Production'])!==0).slice(0,12);
   $('#content').innerHTML=`<div class="section-band">Buyer / Date Production & Capacity <span class="source-tag">Dyeing_Date_Buyer</span></div>`+
     panel('Production Trend','Kg summed by Date'+(buyers.length?` • ${buyerText}`:' • All Buyers'),'<div class="chart-wrap"><canvas id="dyeProdTrend"></canvas></div>',false,true)+
     panel('Capacity Utilization Trend',buyers.length?'Selected buyer contribution by date':'Buyer rows summed for each date','<div class="chart-wrap"><canvas id="dyeCapTrend"></canvas></div>',false,true)+
     panel('Buyer Production Comparison','Selected date range','<div class="chart-wrap"><canvas id="dyeBuyer"></canvas></div>',false,true)+
-    panel('Batch / MC / Day','Buyer rows summed for each selected date','<div class="chart-wrap"><canvas id="dyeBatch"></canvas></div>',false,true)+
+    panel('Batch / MC / Day','Buyer rows summed by date • Avg. follows Days Setup','<div class="chart-wrap"><canvas id="dyeBatch"></canvas></div>',false,true)+
     `<div class="section-band">Overall Date-wise Quality & Loading <span class="source-tag">Dyeing_Date</span></div>`+
     panel('RFT / Loading / On Time','All values are percentages; Buyer filter does not alter this source','<div class="chart-wrap"><canvas id="dyeQuality"></canvas></div>',false,true)+
     panel('Date-wise Reprocess %','Overall EFL vs EKL+Ext','<div class="chart-wrap"><canvas id="dyeRepPct"></canvas></div>',false,true)+
@@ -8293,7 +8300,7 @@ function daysSetupExtractLiteralTopics(tab){
     set.add('Last 7 Days — Production Trend')
   }
   if(tab==='dyeing'){
-    ['Total Dyeing Production','Avg Dyeing Prod. / Day','Prod. EFL','Prod. EKL + Ext','Pluvia'].forEach(x=>set.add(x))
+    ['Total Dyeing Production','Avg Dyeing Prod. / Day','Prod. EFL','Prod. EKL + Ext','Pluvia','Batch / MC / Day — EFL / EKL / Ext'].forEach(x=>set.add(x))
   }
   if(tab==='delivery'){
     ['Received','Delivered','On Time Delivery','Excess Delivery without PO Qty','Additional Delivery Qty','Total Excess (Qty)','Fabric Delivery'].forEach(x=>set.add(x))
@@ -8416,10 +8423,10 @@ function daysSetupScopeMatch(sel,val){
   return !Array.isArray(sel)||!sel.length||sel.includes('*')||sel.includes(val)
 }
 function daysSetupRuleFor(tab,topic,year,month){
-  const rows=state.data?.daysSetup?.rows||[],main=daysSetupMainKeyForTab(tab),topicVal=daysTopicValue(tab,topic);
+  const rows=state.data?.daysSetup?.rows||[],main=daysSetupMainKeyForTab(tab),topicVals=(Array.isArray(topic)?topic:[topic]).map(v=>daysTopicValue(tab,v));
   const candidates=rows.filter(r=>
     Number(r.year)===Number(year)&&Number(r.month)===Number(month)&&
-    daysSetupScopeMatch(r.menus,main)&&daysSetupScopeMatch(r.submenus,tab)&&daysSetupScopeMatch(r.topics,topicVal)
+    daysSetupScopeMatch(r.menus,main)&&daysSetupScopeMatch(r.submenus,tab)&&topicVals.some(v=>daysSetupScopeMatch(r.topics,v))
   );
   if(!candidates.length)return null;
   const score=r=>{
@@ -9758,6 +9765,7 @@ function v83SeriesAverage(chart,ds){
   const id=chart.canvas?.id||'',label=ds.label||'Value',values=(ds.data||[]).filter(v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))).map(Number);
   if(!values.length)return '—';
   let value=values.reduce((a,b)=>a+b,0)/values.length;
+  if(id==='dyeBatch'){const n=dyeBatchDayAverage(groupDyeingByDate(dyeingBuyerRows()),'Batch/MC/Day ('+label+')');return n===null?'—':n.toFixed(2)}
   const percent=ds.yAxisID==='yPct'||chart.$tpPercent===true;
   if(id==='delDelivered'){const b=v83DeliveryAverage(deliveryDateRows(),'delivery','Delivered','Delivered');value=b.value;if(value===null)return '—'}
   // Full-range daily quantities: follow Days Setup just as the corresponding KPI cards do.
