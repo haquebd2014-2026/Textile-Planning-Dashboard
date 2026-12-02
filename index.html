@@ -3703,6 +3703,7 @@ html.tpp-scroll-lock #app main.page.tpp-instant,#tpp-root.tpp-instant .tpp-panel
 .mt-hero,.mt-panel{background:var(--card);border:1px solid var(--line);border-radius:10px}.mt-hero{padding:16px 20px;border-top:4px solid #087252;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.mt-kicker{font-size:10px;font-weight:800;letter-spacing:1.2px;color:#16866a}.mt-hero h2{font-size:25px;margin:3px 0}.mt-hero p{margin:0;color:var(--muted);font-size:12px}.mt-actions{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.mt-actions label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:11px}.mt-actions select,.mt-table input{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--card);color:var(--text);font:inherit}.mt-actions .btn{min-height:34px;font-size:11px}.mt-panel{margin-top:12px;overflow:hidden}.mt-head{padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.mt-head h3{margin:0 0 3px;font-size:17px}.mt-head small,.mt-table small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.mt-scroll{overflow:auto}.mt-table{width:100%;min-width:760px;border-collapse:collapse;font-size:13px}.mt-table th{background:#075d45;color:white;padding:10px;text-align:left;font-size:12px}.mt-table td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left}.mt-table input{width:155px;max-width:100%;font-weight:700;font-variant-numeric:tabular-nums}.mt-rate{font-weight:800;font-size:15px;color:#16866a}.mt-foot{padding:12px 16px;display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--muted)}#mtMessage{font-weight:700;color:var(--text)}.dark-mode .mt-rate,.dark-mode .mt-kicker{color:#6ed8b1}.mt-target-note{font-size:11px;margin-top:4px}.mt-target-note b{color:var(--text)}
 
 </style><style id="bd82-style">.bd-heading{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.bd-heading h2{font-size:20px;margin:0}.bd-filter .filters{flex-wrap:wrap;gap:10px;display:flex;margin-bottom:10px}.bd-filter .filter-group{min-width:120px}.bd-filter .ott-multi-pop,.bd-filter .ott-month-pop{z-index:150}.bd-filter{overflow:visible!important;position:relative;z-index:12}.bd-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-top:8px}.bd-cards .kpi{min-height:86px}.bd-table th,.bd-table td{white-space:nowrap}.bd-table td:first-child{text-align:left;font-weight:600}.bd-table td:not(:first-child){text-align:right}.bd-table th{font-size:12px}.bd-filter .filters input[type=date]{min-width:130px}.bd-cards .kpi .value{font-size:clamp(17px,1.6vw,25px)}.bd-table td{font-size:13px}#bdMenuWrap{flex-shrink:0}.bd-kpi-panel .value{font-size:24px}</style>
+<style id="v83-table-align">table th,table td{ text-align:center!important;vertical-align:middle!important; } .tp-series-average{font-weight:600;white-space:normal;line-height:1.4} .bd83-metric-group{min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.bd83-metric-group .kpi{min-width:0}.bd83-metric-group h4{grid-column:1/-1;margin:0;font-size:13px}.bd83-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:8px}.bd83-overview>.kpi{min-height:85px}.bd83-group{border:1px solid var(--line,#dce5df);padding:8px;border-radius:8px}.bd83-group .kpi{padding:8px!important}.bd83-group .kpi .value{font-size:clamp(15px,1.6vw,25px)!important}@media(max-width:600px){.bd83-overview{grid-template-columns:1fr}}</style>
 </head><body><div id="app" class="hidden"><div class="app-sticky-header"><div class="top-accent"></div><header class="header"><div class="header-left"><div class="brand-mark">TP</div><div><div class="brand-title">Textile Planning Dashboard</div><div class="brand-sub">Planning, Monitoring & Control</div></div></div><div class="header-actions"><div class="utility-tools"><button class="tool-btn stopwatch-btn" id="stopwatchBtn" title="Click to start/pause • Double-click to reset">⏱ <span id="stopwatchText">00:00</span></button><button class="tool-btn" id="fullscreenBtn" title="Enter full screen">⛶ Full</button><button class="tool-btn" id="tpp-start" type="button" hidden title="Present this live dashboard">▶ Present</button><button class="tool-btn" id="themeBtn" title="Switch dark/light mode">☾ Dark</button></div><span class="greeting" id="greeting">Good morning</span><button class="btn" id="exportBtn">Export CSV</button><button class="btn" id="signOutBtn">Sign out</button><button class="btn primary" id="refreshBtn">Refresh</button></div></header><nav class="nav">
   <button data-tab="daily_summary" class="main-nav-btn">Daily Summary</button>
   <div class="kpi-menu-wrap" id="kpiMenuWrap" data-days-menu-key="kpi">
@@ -3842,7 +3843,7 @@ const MAX_ETL_FILE_MB=20;
 const MAX_TARGET_FILE_MB=5;
 const TARGET_SHEET='Target';
 const TARGET_KPI_DEFS=[
-  {department:'Delivery',kpi:'Delivered Avg/day',unit:'T/day',direction:'Higher',notes:'Friday excluded from Delivered average'},
+  {department:'Delivery',kpi:'Delivered Avg/day',unit:'T/day',direction:'Higher',notes:'Days Setup working days; Friday excluded only as fallback'},
   {department:'Delivery',kpi:'Received Avg/day',unit:'T/day',direction:'Higher',notes:''},
   {department:'Delivery',kpi:'On Time Delivery',unit:'%',direction:'Higher',notes:''},
   {department:'Delivery',kpi:'Total Excess %',unit:'%',direction:'Lower',notes:'Total Excess / Delivered'},
@@ -4319,6 +4320,25 @@ function deliveryBuyerRows(){
 function deliveryBuyerSummary(rows){const m=new Map();for(const r of rows){const b=String(r.Buyer||'').trim();if(!b)continue;if(!m.has(b))m.set(b,[]);m.get(b).push(r)}return [...m.entries()].map(([Buyer,rs])=>({Buyer,Received:sum(rs,'Received'),Delivered:sum(rs,'delivered')})).sort((a,b)=>b.Delivered-a.Delivered)}
 function deliveryBuyerSourceEvenlyAllocated(rows){const byDate=new Map();for(const r of rows){if(!r.Date)continue;if(!byDate.has(r.Date))byDate.set(r.Date,[]);byDate.get(r.Date).push(r)}let checked=0;for(const rs of byDate.values()){if(rs.length<2)continue;checked++;const f=rs[0],eps=1e-6;if(!rs.every(r=>Math.abs((safeNum(r.Received)||0)-(safeNum(f.Received)||0))<eps&&Math.abs((safeNum(r.delivered)||0)-(safeNum(f.delivered)||0))<eps))return false;if(checked>=8)break}return checked>0}
 function isFridayISO(s){if(!s)return false;const d=new Date(`${s}T00:00:00Z`);return !isNaN(d)&&d.getUTCDay()===5}
+
+function v83DeliveryAverage(rows,tab,topic,field){
+  const groups=new Map();
+  for(const r of rows){if(!r.Date)continue;const k=r.Date.slice(0,7);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)}
+  let kg=0,days=0,configured=0;
+  for(const [key,rs] of groups){
+    const [y,m]=key.split('-').map(Number);
+    const sourceTopic=topic==='Delivered Avg/day'?'Delivered':topic;
+    const rule=daysSetupRuleFor(tab,topic,y,m)||(tab==='overview'?daysSetupRuleFor('delivery',sourceTopic,y,m):null);
+    if(rule){
+      const calc=daysSetupCalcRule(rule,y,m),first=key+'-01',last=bdMonthEnd(key),today=ottLocalISO(new Date()),end=today<last?today:last;
+      const from=$('#fromDate')?.value||first,to=$('#toDate')?.value||end,lo=from>first?from:first,hi=to<end?to:end;
+      const elapsed=Math.max(0,(Date.parse(end)-Date.parse(first))/86400000+1),span=Math.max(0,(Date.parse(hi)-Date.parse(lo))/86400000+1);
+      days+=elapsed?calc.gone*Math.min(1,span/elapsed):0;kg+=sum(rs,field);configured++;
+    }else{const old=rs.filter(r=>!isFridayISO(r.Date));days+=new Set(old.map(r=>r.Date)).size;kg+=sum(old,field)}
+  }
+  return {value:days?kg/days:null,days,configured};
+}
+
 function finishingDateRows(){return currentDateRows('Finishing_Date')}
 function knittingDateRows(){return currentDateRows('Knitting_Date')}
 
@@ -5200,19 +5220,19 @@ function ottDailyFlow(rows){
   const dates=[...byDate.keys()].sort();
   if(!from)from=dates[0]||'';
   if(!to)to=dates.slice(-1)[0]||'';
-  const labels=[],start=[],end=[],overall=[];
+  const labels=[],start=[],end=[],overall=[],flowDates=[];
   if(from&&to&&from<=to){
     let d=new Date(from+'T00:00:00'),last=new Date(to+'T00:00:00'),guard=0;
     while(d<=last&&guard<550){
       const iso=ottLocalISO(d),rs=byDate.get(iso)||[];
-      labels.push(d.toLocaleDateString(undefined,{day:'2-digit',month:'short'}));
+      flowDates.push(iso);labels.push(d.toLocaleDateString(undefined,{day:'2-digit',month:'short'}));
       start.push(ottRate(rs.filter(r=>r.Type==='Start')));
       end.push(ottRate(rs.filter(r=>r.Type==='End')));
       overall.push(ottRate(rs));
       d.setDate(d.getDate()+1);guard++
     }
   }
-  return{labels,start,end,overall}
+  return{labels,start,end,overall,dates:flowDates}
 }
 
 function ottDailyEventCounts(rows){
@@ -5481,7 +5501,7 @@ function renderOTTDept(tab){
   }
   const rows=ottFilterRows(tab),s=ottStats(rows),daily=ottDailyFlow(rows),monthly=ottMonthlyFlow(rows),
         eventCounts=ottDailyEventCounts(rows),
-        buyer=ottGroup(rows,'Buyer').filter(x=>x.label!=='(blank)').sort((a,b)=>b.count-a.count).slice(0,12),
+        buyer=ottGroup(rows,'Buyer').filter(x=>x.label!=='(blank)'&&x.count>0).sort((a,b)=>b.count-a.count).slice(0,12),
         reasons=ottTopCounts(rows,'FailReason',10),related=ottTopCounts(rows,'RelatedDept',10),
         floors=cfg.hasFloor?ottGroup(rows.filter(r=>r.Floor),'Floor').sort((a,b)=>b.count-a.count).slice(0,12):[];
   const safeReasons=reasons.length?reasons:[{label:'No fail reason available',count:0}],
@@ -5574,7 +5594,7 @@ function renderOTTOverall(){
   const p=(title,note,id,wide=false)=>panel(title,note,`<div class="chart-wrap"><canvas id="${id}"></canvas></div>`,wide,true);
   body.innerHTML=`<div class="ott-management-area" id="ottManagementArea">
     <div class="ott-card-grid">${cards}</div><div class="ott-chart-grid">
-      <div class="ott-trend-wide">${p('Daily OTT Trend','Start / End / Overall OTT for every date in the selected range','ottChartDaily',true)}</div>
+      <div class="ott-trend-wide">${p('Daily OTT Trend','Department-wise Overall OTT • pass / total checks for each date','ottChartDaily',true)}</div>
       ${p('Start vs End by Department','Pass rate comparison','ottDeptType')}
       ${p('Department OTT Comparison','Overall pass rate across the five OTT sources','ottDeptRate')}
       ${p('Major Fail Reasons — Overall','Combined failed checks','ottOverallFail')}
@@ -5586,9 +5606,7 @@ function renderOTTOverall(){
     {label:'Start',data:deptStats.map(x=>x.s.startRate)},{label:'End',data:deptStats.map(x=>x.s.endRate)}
   ]);
   ottPercentBarChart('ottDeptRate',deptStats.map(x=>x.cfg.short),deptStats.map(x=>x.s.rate),'Pass rate',false);
-  ottPercentLineChart('ottChartDaily',daily.labels,[
-    {label:'Start OTT',data:daily.start},{label:'End OTT',data:daily.end},{label:'Overall OTT',data:daily.overall}
-  ]);
+  ottPercentLineChart('ottChartDaily',daily.labels,deptStats.map(x=>({label:x.cfg.short+' OTT',data:(()=>{const by=new Map();for(const r of x.rows){if(!by.has(r.Plan))by.set(r.Plan,[]);by.get(r.Plan).push(r)}return daily.dates.map(d=>ottRate(by.get(d)||[]))})()})));
   ottCountBarChart('ottOverallFail',safeReasons.map(x=>x.label),safeReasons.map(x=>x.count),'Fail checks');
   ottCountBarChart('ottOverallRelated',safeRelated.map(x=>x.label),safeRelated.map(x=>x.count),'Fail checks');
   ottPercentLineChart('ottChartMonth',monthly.labels,[
@@ -5680,8 +5698,8 @@ function renderOverview(){
 
   // Delivery
   const delDays=daysOf(del),received=sum(del,'Received'),delivered=sum(del,'Delivered'),
-        delNoFri=del.filter(r=>!isFridayISO(r.Date)),delWorkDays=daysOf(delNoFri),
-        deliveryAvg=tpd(sum(delNoFri,'Delivered'),daysSetupKpiGone('overview','Delivered Avg/day',delWorkDays,delNoFri)),receivedAvg=tpd(received,daysSetupKpiGone('overview','Received Avg/day',delDays,del)),
+        deliveryBasis=v83DeliveryAverage(del,'overview','Delivered Avg/day','Delivered'),
+        deliveryAvg=deliveryBasis.value===null?null:deliveryBasis.value/1000,receivedAvg=tpd(received,daysSetupKpiGone('overview','Received Avg/day',delDays,del)),
         deliveryOTD=avg(del,'On Time Delivery'),totalExcess=sum(del,'Total Excess (Qty)'),
         excessShare=delivered?totalExcess/delivered:null;
 
@@ -5901,7 +5919,7 @@ function renderDyeing(){
     kpi('Loading EFL / EKL+Ext',`${pct(loadE)} <span class="slash">/</span> ${pct(loadX)}`,'EFL / EKL+Ext • Overall date-wise','blue'),
     kpi('Batch / MC / Day — EFL / EKL / Ext',`<span class="kpi-inline-triple">${batchE===null?'—':batchE.toFixed(2)} <span class="slash">/</span> ${batchK===null?'—':batchK.toFixed(2)} <span class="slash">/</span> ${batchExt===null?'—':batchExt.toFixed(2)}</span>`,'Average of daily buyer-summed values • EFL / EKL / Ext','teal')
   ]);
-  const buyerSummary=buyerDyeingSummary(currentDateRows('Dyeing_Date_Buyer')).slice(0,12);
+  const buyerSummary=buyerDyeingSummary(currentDateRows('Dyeing_Date_Buyer')).filter(x=>Number(x['Total Production'])!==0).slice(0,12);
   $('#content').innerHTML=`<div class="section-band">Buyer / Date Production & Capacity <span class="source-tag">Dyeing_Date_Buyer</span></div>`+
     panel('Production Trend','Kg summed by Date'+(buyers.length?` • ${buyerText}`:' • All Buyers'),'<div class="chart-wrap"><canvas id="dyeProdTrend"></canvas></div>',false,true)+
     panel('Capacity Utilization Trend',buyers.length?'Selected buyer contribution by date':'Buyer rows summed for each date','<div class="chart-wrap"><canvas id="dyeCapTrend"></canvas></div>',false,true)+
@@ -6167,13 +6185,13 @@ function renderYarnDyeing(){
  lineChartPct('ydCapacity',dateLabels,[{label:'Capacity Utilization',data:d('Capacity Utilization')}]);lineChart('ydBMD',dateLabels,[{label:'B/M/D',data:d('B/M/D')}]);lineChartPct('ydOTD',dateLabels,[{label:'YD OTD',data:d('YD OTD')}]);
  $('#ydDateView').onclick=()=>{state.ydViewMode='date';render()};$('#ydBuyerView').onclick=()=>{state.ydViewMode='buyer';render()};
 }
-function renderDelivery(){const dr=deliveryDateRows(),br=deliveryBuyerRows(),buyers=kpiSelectedBuyers(),buyer=buyers.length===1?buyers[0]:buyers.length?`${buyers.length} buyers`:'';if(!dr.length&&!(state.data?.sheets?.Delivery_Date_Buyer||[]).length){metricCardSet([]);$('#content').innerHTML='<div class="alert">No separate Delivery data uploaded yet. Go to Data Management and upload <b>Delivery_Dashboard.xlsx</b> containing <b>Delivery_Date</b> and <b>Delivery_Date_Buyer</b>.</div>';return}const received=buyer?sum(br,'Received'):sum(dr,'Received'),delivered=buyer?sum(br,'delivered'):sum(dr,'Delivered');const receiveDays=buyer?new Set(br.map(r=>r.Date).filter(Boolean)).size:new Set(dr.map(r=>r.Date).filter(Boolean)).size;const deliveryRowsForAvg=buyer?br.filter(r=>!isFridayISO(r.Date)):dr.filter(r=>!isFridayISO(r.Date));const deliveryDays=new Set(deliveryRowsForAvg.map(r=>r.Date).filter(Boolean)).size;const deliveredForAvg=buyer?sum(deliveryRowsForAvg,'delivered'):sum(deliveryRowsForAvg,'Delivered');const recvDaysSetup=daysSetupKpiGone('delivery','Received',receiveDays,buyer?br:dr),delDaysSetup=daysSetupKpiGone('delivery','Delivered',deliveryDays,deliveryRowsForAvg);const recvAvg=recvDaysSetup?received/recvDaysSetup:null,delAvg=delDaysSetup?deliveredForAvg/delDaysSetup:null;const otd=avg(dr,'On Time Delivery');const exPO=sum(dr,'Excess Delivery without PO Qty'),additional=sum(dr,'Additional Delivery Qty'),totalEx=sum(dr,'Total Excess (Qty)'),dateDays=new Set(dr.map(r=>r.Date).filter(Boolean)).size;const excessAvg=(n,topic)=>{const d=daysSetupKpiGone('delivery',topic,dateDays,dr);return d?n/d:null},totalDelivered=sum(dr,'Delivered'),share=n=>totalDelivered?n/totalDelivered:null;metricCardSet([
+function renderDelivery(){const dr=deliveryDateRows(),br=deliveryBuyerRows(),buyers=kpiSelectedBuyers(),buyer=buyers.length===1?buyers[0]:buyers.length?`${buyers.length} buyers`:'';if(!dr.length&&!(state.data?.sheets?.Delivery_Date_Buyer||[]).length){metricCardSet([]);$('#content').innerHTML='<div class="alert">No separate Delivery data uploaded yet. Go to Data Management and upload <b>Delivery_Dashboard.xlsx</b> containing <b>Delivery_Date</b> and <b>Delivery_Date_Buyer</b>.</div>';return}const received=buyer?sum(br,'Received'):sum(dr,'Received'),delivered=buyer?sum(br,'delivered'):sum(dr,'Delivered');const receiveDays=buyer?new Set(br.map(r=>r.Date).filter(Boolean)).size:new Set(dr.map(r=>r.Date).filter(Boolean)).size;const deliveryBasis=v83DeliveryAverage(buyer?br:dr,'delivery','Delivered',buyer?'delivered':'Delivered');const recvDaysSetup=daysSetupKpiGone('delivery','Received',receiveDays,buyer?br:dr);const recvAvg=recvDaysSetup?received/recvDaysSetup:null,delAvg=deliveryBasis.value;const otd=avg(dr,'On Time Delivery');const exPO=sum(dr,'Excess Delivery without PO Qty'),additional=sum(dr,'Additional Delivery Qty'),totalEx=sum(dr,'Total Excess (Qty)'),dateDays=new Set(dr.map(r=>r.Date).filter(Boolean)).size;const excessAvg=(n,topic)=>{const d=daysSetupKpiGone('delivery',topic,dateDays,dr);return d?n/d:null},totalDelivered=sum(dr,'Delivered'),share=n=>totalDelivered?n/totalDelivered:null;metricCardSet([
 kpiMulti('Received',ton(received),[{label:'Avg/day:',value:ton(recvAvg)},{label:'Average basis:',value:'All selected dates'}],'green'),
-kpiMulti('Delivered',ton(delivered),[{label:'Avg/day:',value:ton(delAvg)},{label:'Average basis:',value:'Friday excluded'}],'teal'),
+kpiMulti('Delivered',ton(delivered),[{label:'Avg/day:',value:ton(delAvg)},{label:'Average basis:',value:deliveryBasis.configured?'Days Setup (fallback where missing)':'Friday excluded (fallback)'}],'teal'),
 kpi('On Time Delivery',pct(otd),'Average of valid selected dates','purple'),
 kpiMulti('Excess Delivery without PO Qty',ton(exPO),[{label:'Avg/day:',value:ton(excessAvg(exPO,'Excess Delivery without PO Qty'))},{label:'% of Delivered:',value:pct(share(exPO))}],'orange'),
 kpiMulti('Additional Delivery Qty',ton(additional),[{label:'Avg/day:',value:ton(excessAvg(additional,'Additional Delivery Qty'))},{label:'% of Delivered:',value:pct(share(additional))}],'blue'),
-kpiMulti('Total Excess (Qty)',ton(totalEx),[{label:'Avg/day:',value:ton(excessAvg(totalEx,'Total Excess (Qty)'))},{label:'% of Delivered:',value:pct(share(totalEx))}],'rose')]);const labels=dr.map(r=>r.Date?.slice(5)||r.Date),allBuyer=(state.data?.sheets?.Delivery_Date_Buyer||[]),even=deliveryBuyerSourceEvenlyAllocated(allBuyer),summary=deliveryBuyerSummary(br);const c=(title,note,id,wide=false)=>panel(title,note,`<div class="chart-wrap"><canvas id="${id}"></canvas></div>`,wide,true);$('#content').innerHTML=`<div class="delivery-weekend-note"><b>Average rule:</b> Delivered Avg/day excludes all Friday rows from both quantity and day count; Delivered total still includes every recorded delivery. ${buyer?'<b>Buyer filter:</b> Received/Delivered use Delivery_Date_Buyer. OTD and Excess remain overall date-wise because those fields are not available buyer-wise.':''}</div>`+`<div class="section-band">Delivery Volume & OTD <span class="source-tag">Delivery_Date</span></div>`+c('Received','Daily received kg','delReceived')+c('Delivered','Daily delivered kg • Friday excluded only from Avg/day','delDelivered')+c('On Time Delivery','Daily OTD %','delOTD')+`<div class="section-band">Excess Delivery <span class="source-tag">Delivery_Date</span></div>`+c('Excess Delivery without PO Qty','Daily kg','delExPO')+c('Additional Delivery Qty','Daily kg','delAdditional')+c('Total Excess (Qty)','Daily kg','delTotalEx')+`<div class="section-band">Buyer-wise Delivery <span class="source-tag">Delivery_Date_Buyer</span></div>`+(even?'<div class="source-warning"><b>Source-data notice:</b> Delivery_Date_Buyer is currently draft/equal-distributed data, as advised. The buyer chart is displayed from the source but should not be treated as an actual buyer ranking until the real buyer allocation is uploaded.</div>':'')+panel('Buyer-wise Received & Delivered','Selected date range'+(buyer?` • Buyer filter: ${esc(buyer)}`:''),'<div class="chart-wrap tall"><canvas id="delBuyer"></canvas></div>',true,true)+panel('Delivery Daily Detail','Date-wise source for OTD and excess KPIs',tableHTML(dr,500,DELIVERY_PERCENT),true)+panel('Delivery Buyer/Date Detail','Draft buyer-wise source; actual data can replace it later',tableHTML(br,500),true);lineChart('delReceived',labels,[{label:'Received',data:dr.map(r=>safeNum(r.Received))}]);lineChart('delDelivered',labels,[{label:'Delivered',data:dr.map(r=>safeNum(r.Delivered))}]);lineChartPct('delOTD',labels,[{label:'On Time Delivery',data:dr.map(r=>safeNum(r['On Time Delivery']))}]);lineChart('delExPO',labels,[{label:'Excess without PO',data:dr.map(r=>safeNum(r['Excess Delivery without PO Qty']))}]);lineChart('delAdditional',labels,[{label:'Additional Delivery',data:dr.map(r=>safeNum(r['Additional Delivery Qty']))}]);lineChart('delTotalEx',labels,[{label:'Total Excess',data:dr.map(r=>safeNum(r['Total Excess (Qty)']))}]);groupedBarChart('delBuyer',summary.map(r=>r.Buyer),[{label:'Received',data:summary.map(r=>r.Received)},{label:'Delivered',data:summary.map(r=>r.Delivered)}]);}
+kpiMulti('Total Excess (Qty)',ton(totalEx),[{label:'Avg/day:',value:ton(excessAvg(totalEx,'Total Excess (Qty)'))},{label:'% of Delivered:',value:pct(share(totalEx))}],'rose')]);const labels=dr.map(r=>r.Date?.slice(5)||r.Date),allBuyer=(state.data?.sheets?.Delivery_Date_Buyer||[]),even=deliveryBuyerSourceEvenlyAllocated(allBuyer),summary=deliveryBuyerSummary(br);const c=(title,note,id,wide=false)=>panel(title,note,`<div class="chart-wrap"><canvas id="${id}"></canvas></div>`,wide,true);$('#content').innerHTML=`<div class="delivery-weekend-note"><b>Average rule:</b> Delivered Avg/day uses all recorded quantities and Days Setup working days where configured; otherwise the original Friday-exclusion policy applies. Delivered total includes every recorded delivery. ${buyer?'<b>Buyer filter:</b> Received/Delivered use Delivery_Date_Buyer. OTD and Excess remain overall date-wise because those fields are not available buyer-wise.':''}</div>`+`<div class="section-band">Delivery Volume & OTD <span class="source-tag">Delivery_Date</span></div>`+c('Received','Daily received kg','delReceived')+c('Delivered','Daily delivered kg • Days Setup where configured','delDelivered')+c('On Time Delivery','Daily OTD %','delOTD')+`<div class="section-band">Excess Delivery <span class="source-tag">Delivery_Date</span></div>`+c('Excess Delivery without PO Qty','Daily kg','delExPO')+c('Additional Delivery Qty','Daily kg','delAdditional')+c('Total Excess (Qty)','Daily kg','delTotalEx')+`<div class="section-band">Buyer-wise Delivery <span class="source-tag">Delivery_Date_Buyer</span></div>`+(even?'<div class="source-warning"><b>Source-data notice:</b> Delivery_Date_Buyer is currently draft/equal-distributed data, as advised. The buyer chart is displayed from the source but should not be treated as an actual buyer ranking until the real buyer allocation is uploaded.</div>':'')+panel('Buyer-wise Received & Delivered','Selected date range'+(buyer?` • Buyer filter: ${esc(buyer)}`:''),'<div class="chart-wrap tall"><canvas id="delBuyer"></canvas></div>',true,true)+panel('Delivery Daily Detail','Date-wise source for OTD and excess KPIs',tableHTML(dr,500,DELIVERY_PERCENT),true)+panel('Delivery Buyer/Date Detail','Draft buyer-wise source; actual data can replace it later',tableHTML(br,500),true);lineChart('delReceived',labels,[{label:'Received',data:dr.map(r=>safeNum(r.Received))}]);lineChart('delDelivered',labels,[{label:'Delivered',data:dr.map(r=>safeNum(r.Delivered))}]);lineChartPct('delOTD',labels,[{label:'On Time Delivery',data:dr.map(r=>safeNum(r['On Time Delivery']))}]);lineChart('delExPO',labels,[{label:'Excess without PO',data:dr.map(r=>safeNum(r['Excess Delivery without PO Qty']))}]);lineChart('delAdditional',labels,[{label:'Additional Delivery',data:dr.map(r=>safeNum(r['Additional Delivery Qty']))}]);lineChart('delTotalEx',labels,[{label:'Total Excess',data:dr.map(r=>safeNum(r['Total Excess (Qty)']))}]);groupedBarChart('delBuyer',summary.map(r=>r.Buyer),[{label:'Received',data:summary.map(r=>r.Received)},{label:'Delivered',data:summary.map(r=>r.Delivered)}]);}
 function renderBuyers(){const r=filteredBuyers();metricCardSet([kpi('Buyers',fmt(r.length)),kpi('Received',ton(r.reduce((a,x)=>a+(safeNum(x.Received)||0),0))),kpi('Delivered',ton(r.reduce((a,x)=>a+(safeNum(x.Delivered)||0),0))),kpi('Dyeing production',ton(r.reduce((a,x)=>a+(safeNum(x['Dyeing Prod'])||0),0))),kpi('Knitting production',ton(r.reduce((a,x)=>a+(safeNum(x['Knitting Prod'])||0),0))),kpi('Total excess',ton(r.reduce((a,x)=>a+(safeNum(x['Total Excess (Qty)'])||0),0)))]);$('#content').innerHTML=panel('Buyer delivery comparison','Top delivered quantities','<div class="chart-wrap"><canvas id="buyers"></canvas></div>',false,true)+panel('Buyer-wise data','Search and buyer filters apply',tableHTML(r),true);const top=r.slice().sort((a,z)=>(safeNum(z.Delivered)||0)-(safeNum(a.Delivered)||0)).slice(0,12);barChart('buyers',top.map(x=>x.Buyer),top.map(x=>safeNum(x.Delivered)||0));}
 
 
@@ -9186,7 +9204,7 @@ function drawCharts(rows,sm){
     options:Object.assign({},base,{layout:{padding:{top:20}},plugins:Object.assign({},base.plugins,{tonLabels:{seg:true}}),interaction:{mode:'index',intersect:false},scales:{x:{stacked:true,grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:14}},y:{stacked:true,grace:'6%',title:{display:true,text:'Tons'},grid:{color:'#eef0f6'}},y1:{position:'right',grid:{display:false},title:{display:true,text:'Bookings'}}},
       onClick:function(e,els){if(!els.length)return;var k=ks[els[0].index];S.from=k;S.to=periodEnd(k,per);$('dFrom').value=iso(S.from);$('dTo').value=iso(S.to);render();}})});
   /* top buyers */
-  var tb=sm.list.slice().sort(function(a,b){return b.tk-a.tk;}).slice(0,10);
+  var tb=sm.list.filter(function(b){return [b.c.bk,b.u.bk,b.c.ak,b.u.ak,b.c.sk,b.u.sk].some(function(v){return v!==0;});}).sort(function(a,b){return b.tk-a.tk;}).slice(0,10);
   mkChart('cBuy',{type:'bar',plugins:[LBL],data:{labels:tb.map(function(b){return b.buyer;}),datasets:[
     {label:'Bulk (T)',data:tb.map(function(b){return +((b.c.bk+b.u.bk)/1000).toFixed(1);}),backgroundColor:TCOL.Bulk},
     {label:'Additional & Drop (T)',data:tb.map(function(b){return +((b.c.ak+b.u.ak)/1000).toFixed(1);}),backgroundColor:TCOL.Add},
@@ -9288,7 +9306,7 @@ function renderOrderClosure(){
   $('#content').innerHTML='<div class="order-closure-page" id="orderClosureHost"></div>';
   const host=$('#orderClosureHost'),root=host.attachShadow({mode:'open'});
   host.style.setProperty('--oc-sticky-top',($('.app-sticky-header')?.offsetHeight||0)+'px');
-  root.innerHTML=ORDER_CLOSURE_MARKUP;
+  root.innerHTML=ORDER_CLOSURE_MARKUP+'<style>table th,table td{text-align:center!important;vertical-align:middle!important}.tp-series-average{font-weight:600;font-size:12px;line-height:1.4;margin-top:3px}</style>';
   orderClosureDispose=mountOrderClosure(root,state.data?.orderClosure||{rows:[],meta:{}});
 }
 
@@ -9360,23 +9378,87 @@ function bdReasonGroups(a,src){const map=new Map();for(const r of a.rows){const 
 function bdPct(x){return x.capacity>0?(x.knownKg/x.capacity*100).toFixed(1)+'%':'—'}
 function bdTable(rows,kind){return `<div class="table-wrap"><table class="bd-table"><thead><tr><th>${esc(kind)}</th><th>Capacity (T)</th><th>Loss (T)</th><th>Loss %</th><th>Loss hours</th><th>Shutdown times</th>${kind==='Loss reason'?'':'<th>Production (T)</th>'}</tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.label)}${x.missing?' *':''}</td><td>${ton(x.capacity||null)}</td><td>${ton(x.kg)}</td><td>${bdPct(x)}</td><td>${fmt1(x.hours)}</td><td>${fmt1(x.count)}</td>${kind==='Loss reason'?'':`<td>${ton(x.prod)}</td>`}</tr>`).join('')||'<tr><td colspan="7">No matching data</td></tr>'}</tbody></table></div>`}
 function bdExport(src,a){const data=a.rows.map(r=>{const m=src.machines[r[1]];return{Date:r[0],Floor:m.floor,'Machine type':m.type,Machine:m.id,Reason:src.reasons[r[2]],'Loss kg':r[4],'Loss hours':r[3],'Shutdown times':r[5],'Capacity/day kg':m.cap??''}}),summary=a.stats.map(m=>({Machine:m.id,Floor:m.floor,Type:m.type,'Working days':m.days,'Planned capacity kg':m.capacity??'','Loss kg':m.kg,'Loss %':m.capacity?m.kg/m.capacity*100:'','Loss hours':m.hours,'Shutdown times':m.count,'Production kg':m.prod}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(summary),'Machine summary');for(const [name,groups] of [['Machine type',bdGroups(a,src,'type')],['Floor summary',bdGroups(a,src,'floor')],['Reason summary',bdReasonGroups(a,src)]])XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(groups.map(g=>({Name:g.label,'Known capacity kg':g.capacity,'Recorded loss kg':g.kg,'Loss %':g.capacity?g.knownKg/g.capacity*100:'','Loss hours':g.hours,'Shutdown times':g.count}))),name);XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),'Loss detail');XLSX.writeFile(wb,'Finishing_MC_Breakdown.xlsx',{compression:true})}
+
+function bd83PercentChart(id,labels,sets,line=false){
+  const canvas=document.getElementById(id);if(!canvas)return;
+  const dark=document.body.classList.contains('dark-mode'),grid=dark?'#31453c':'#eef1ef',txt=dark?'#b9c9c1':'#58635e',colors=['#087252','#d88f24','#276cba','#8c5aa9','#c64b50','#258f9c','#787d32','#516c91','#b46726','#5c9f69','#9b5d7b','#007c8b'];
+  const options={responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10},color:txt}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.raw==null?'—':(c.raw*100).toFixed(1)+'%')}}},scales:{x:{grid:{display:false},ticks:{font:{size:9},color:txt,maxRotation:0}},y:{beginAtZero:true,grid:{color:grid},ticks:{font:{size:9},color:txt,callback:v=>(v*100).toFixed(0)+'%'}}}};
+  const c=new Chart(canvas,{type:line?'line':'bar',data:{labels,datasets:sets.map((ds,i)=>({...ds,borderColor:colors[i%colors.length],backgroundColor:colors[i%colors.length],borderWidth:line?2:0,pointRadius:line?2:0,tension:.2}))},options});
+  c.$tpPercent=true;state.charts.push(c);
+}
+
 function renderBreakdownFinishing(){
  const src=state.data?.finishingBreakdown;metricCardSet([]);if(!canAccess('breakdown_finishing')){$('#content').innerHTML='<div class="alert">Access not assigned.</div>';return}if(!src?.dates?.length){$('#content').innerHTML='<div class="alert"><b>Finishing M/C Breakdown</b> — Upload Finishing MC Breakdown (Format 02).xlsx from Data Management → Source Upload.</div>';return}
  const f=state.breakdownFilters||(state.breakdownFilters=bdFilterDefaults(src)),a=bdAggregate(src,f),unique=v=>[...new Set(v)].sort(),ms=src.used.map(i=>src.machines[i]),months=unique(src.dates.map(d=>d.slice(0,7))),groups=bdGroups(a,src,'type'),floors=bdGroups(a,src,'floor'),machines=bdGroups(a,src,'id'),reasons=bdReasonGroups(a,src);
  state.daysSetupUI.topicRegistry.breakdown_finishing=unique(ms.map(m=>m.type));
  const picker=(id,label,values,key)=>ottMultiPickerHTML(id,label,values,f[key]);
  const filter=`<section class="panel wide bd-filter"><div class="bd-heading"><div><h2>Finishing • M/C Breakdown</h2><div class="note">Capacity loss & downtime analysis | ${esc(src.meta.fileName||'Format 02')}</div></div><div><button class="btn" id="bdReset">Reset</button> <button class="btn primary" id="bdExport">Export Excel</button></div></div><div class="filters">${ottMonthPickerHTML([],months,f.month)}<div class="filter-group"><span class="mini-label">From</span><input type="date" id="bdFrom" value="${esc(f.from)}"></div><div class="filter-group"><span class="mini-label">To</span><input type="date" id="bdTo" value="${esc(f.to)}"></div>${picker('bdType','Machine type',unique(ms.map(m=>m.type)),'type')}${picker('bdFloor','Floor',unique(ms.map(m=>m.floor)),'floor')}${picker('bdMachine','Machine',unique(ms.filter(m=>(!f.type.length||f.type.includes(m.type))&&(!f.floor.length||f.floor.includes(m.floor))).map(m=>m.id)),'machine')}${picker('bdReason','Loss reason',src.reasons,'reason')}</div><div class="note">${a.stats.length} machines • ${a.dates.length} dated source days • ${a.configured?'Days Setup applied where matched; remaining machines use active reported days.':'Working days fallback: active reported dates with time coverage.'} Reason filters do not reduce the capacity denominator. ${a.missing.length?'* Missing capacity: '+esc(a.missing.map(m=>m.id).join(', '))+'. Excluded from loss %; recorded hours and quantity retained.':''}</div></section>`;
- const card=(label,value,note,tone)=>kpi(label,value,note,tone),mainCards=groups.filter(g=>BD_MAIN.includes(g.label)).map(g=>card(g.label+' loss',ton(g.kg),`${bdPct(g)} • ${fmt1(g.hours)} h`,'teal'));
- const cards=[card('Planned capacity',ton(a.capacity),'Known-capacity machines • selected working days','blue'),card('Recorded capacity loss',ton(a.kg),'All selected loss reasons','orange'),card('Capacity loss %',a.lossPct==null?'—':(a.lossPct*100).toFixed(1)+'%','Known-capacity machines only','rose'),card('Loss hours',fmt1(a.hours)+' h','Shutdown count excluded','amber'),card('Unannounced shutdown',fmt1(a.count)+' times','24:00 = 1 time, not 24 loss hours','purple'),card('Production',ton(a.production),'Sum of machine-stage output (not unique fabric)','green'),...mainCards];
+
+ const card=(label,value,note,tone)=>kpi(label,value,note,tone);
+ const mainCards=BD_MAIN.map(type=>{const g=groups.find(x=>x.label===type);return `<section class="bd83-group"><div class="bd83-metric-group"><h4>${esc(type)} loss</h4>${card('Loss (Ton)',g?ton(g.kg):'—','Recorded capacity loss','orange')}${card('Loss %',g?bdPct(g):'—','Known capacity','rose')}${card('Loss hours',g?fmt1(g.hours)+' h':'—','Machine-hours','teal')}</div></section>`});
+ const cards=card('Unannounced shutdown',fmt1(a.count)+' times','24:00 = 1 event','purple')+mainCards.join('');
  const p=(title,note,id,wide=false)=>panel(title,note,`<div class="chart-wrap${wide?' tall':''}"><canvas id="${id}"></canvas></div>`,wide,true);
- const dailyMap=new Map(a.dates.map(d=>[d,{kg:0,hours:0,count:0}]));for(const r of a.rows){const x=dailyMap.get(r[0]);x.kg+=r[4];x.hours+=r[3];x.count+=r[5]}
- const monthMap=new Map();for(const d of a.dates){const k=d.slice(0,7),x=monthMap.get(k)||{kg:0,hours:0,count:0},z=dailyMap.get(d);x.kg+=z.kg;x.hours+=z.hours;x.count+=z.count;monthMap.set(k,x)}
- $('#content').innerHTML=filter+`<section class="panel wide bd-kpi-panel"><h3>Capacity & downtime overview</h3><div class="bd-cards">${cards.join('')}</div></section>`+p('Daily capacity loss (Ton)','Recorded reason-wise capacity loss','bdDaily',true)+p('Monthly capacity loss (Ton)','Monthly total in selected range','bdMonthly')+p('Daily loss hours','Machine-hours; shutdown count excluded','bdHours')+p('Daily loss %','Known capacity per reported machine-day','bdDailyPct')+p('Monthly loss %','Selected month capacity based on working days','bdMonthlyPct')+p('Monthly loss hours','Sum of recorded machine-hours','bdMonthlyHours')+p('Machine type capacity loss (Ton)','Stenter, Dryer, Compactor and other selected machines','bdTypeChart')+p('Machine type loss %','Weighted by known planned capacity','bdTypePct')+p('Floor capacity loss (Ton)','EFL / EKL / EFL-Ext','bdFloorChart')+p('Floor loss %','Known planned capacity denominator','bdFloorPct')+p('Loss reason ranking (Ton)','Recorded capacity loss by reason','bdReasonChart',true)+p('Loss reason hours','Downtime by reason','bdReasonHours',true)+p('Loss reason %','Share of selected known planned capacity','bdReasonPct',true)+p('Machine capacity loss (Ton)','Individual machine comparison','bdMachineChart',true)+p('Machine loss %','Known planned capacity denominator','bdMachinePct',true)+p('Daily shutdown count','24:00 = 1 event','bdShutdown')+panel('Machine-type breakdown','Loss quantity, weighted %, hours and production',bdTable(groups,'Machine type'),true)+panel('Floor breakdown','* One or more capacities missing',bdTable(floors,'Floor'),true)+panel('Machine-wise breakdown','* Missing capacity excluded from percentage',bdTable(machines,'Machine'),true)+panel('Reason-wise breakdown','Reason contribution as % of selected known capacity',bdTable(reasons,'Loss reason'),true)+panel('Loss detail','Non-zero recorded events • Excel export includes all matching events',tableHTML(a.rows.slice(0,500).map(r=>({Date:r[0],Floor:src.machines[r[1]].floor,Machine:src.machines[r[1]].id,Reason:src.reasons[r[2]],'Loss kg':r[4],'Loss hours':r[3],'Shutdown times':r[5]}))),true);
- const gchart=(id,g,k,scale=1)=>groupedBarChart(id,g.map(x=>x.label),[{label:k==='kg'?'Loss (T)':'Loss hours',data:g.map(x=>x[k]/scale)}]);const percent=(id,g)=>groupedBarChart(id,g.map(x=>x.label),[{label:'Loss %',data:g.map(x=>x.capacity?x.knownKg/x.capacity*100:null)}]);
- lineChart('bdDaily',a.dates,[{label:'Loss (T)',data:a.dates.map(d=>dailyMap.get(d).kg/1000)}]);lineChart('bdHours',a.dates,[{label:'Hours',data:a.dates.map(d=>dailyMap.get(d).hours)}]);groupedBarChart('bdMonthly',[...monthMap.keys()],[{label:'Loss (T)',data:[...monthMap.values()].map(x=>x.kg/1000)}]);gchart('bdTypeChart',groups,'kg',1000);percent('bdTypePct',groups);gchart('bdFloorChart',floors,'kg',1000);percent('bdFloorPct',floors);gchart('bdReasonChart',reasons.filter(x=>x.kg),'kg',1000);gchart('bdReasonHours',reasons.filter(x=>x.hours).sort((a,b)=>b.hours-a.hours),'hours');gchart('bdMachineChart',machines,'kg',1000);lineChart('bdShutdown',a.dates,[{label:'Shutdown times',data:a.dates.map(d=>dailyMap.get(d).count)}]);
- const covered=new Set(src.coverage||[]),dailyPct=a.dates.map(d=>{const cap=a.stats.filter(m=>m.cap&&covered.has(d+'|'+m.index)).reduce((n,m)=>n+m.cap,0),kg=a.rows.filter(r=>r[0]===d&&src.machines[r[1]].cap).reduce((n,r)=>n+r[4],0);return cap&&src.activeDates.includes(d)?kg/cap*100:null});
- lineChart('bdDailyPct',a.dates,[{label:'Loss %',data:dailyPct}]);const monthly=[...monthMap.keys()].map(k=>bdAggregate(src,{...f,month:[k],from:f.from&&f.from>k+'-01'?f.from:k+'-01',to:f.to&&f.to<bdMonthEnd(k)?f.to:bdMonthEnd(k)}));
- groupedBarChart('bdMonthlyPct',[...monthMap.keys()],[{label:'Loss %',data:monthly.map(x=>x.lossPct==null?null:x.lossPct*100)}]);groupedBarChart('bdMonthlyHours',[...monthMap.keys()],[{label:'Loss hours',data:[...monthMap.values()].map(x=>x.hours)}]);percent('bdMachinePct',machines);percent('bdReasonPct',reasons.filter(x=>x.kg));
+ const pairDefs=unique(a.stats.map(m=>m.floor+' • '+m.type)).map(label=>{const ms=a.stats.filter(m=>m.floor+' • '+m.type===label);return{label,ids:new Set(ms.map(m=>m.index)),stats:ms}});
+ $('#content').innerHTML=filter+`<section class="panel wide bd-kpi-panel"><h3>Capacity & downtime overview</h3><div class="bd83-overview">${cards}</div></section>`
+ +p('Daily capacity loss (Ton)','Floor • Machine type','bdDaily',true)
+ +p('Monthly capacity loss (Ton)','Floor • Machine type','bdMonthly',true)
+ +p('Daily loss hours','Floor • Machine type; shutdown count excluded','bdHours',true)
+ +p('Daily loss %','Floor • Machine type; known daily capacity','bdDailyPct',true)
+ +p('Monthly loss %','Floor • Machine type; Days Setup capacity','bdMonthlyPct',true)
+ +p('Monthly loss hours','Floor • Machine type','bdMonthlyHours',true)
+ +p('Machine type capacity loss (Ton)','Floor comparison','bdTypeChart',true)
+ +p('Machine type loss %','Floor comparison • known planned capacity','bdTypePct',true)
+ +p('Machine type loss hours','Floor comparison','bdTypeHours',true)
+ +p('Floor capacity loss (Ton)','Machine type comparison','bdFloorChart',true)
+ +p('Floor loss %','Machine type comparison','bdFloorPct',true)
+ +p('Floor loss hours','Machine type comparison','bdFloorHours',true)
+ +p('Loss reason ranking (Ton)','Floor • Machine type','bdReasonChart',true)
+ +p('Loss reason hours','Floor • Machine type','bdReasonHours',true)
+ +p('Loss reason %','Floor • Machine type; known planned capacity','bdReasonPct',true)
+ +p('Machine capacity loss (Ton)','Floor • Machine type • individual machine','bdMachineChart',true)
+ +p('Machine loss %','Floor • Machine type • individual machine','bdMachinePct',true)
+ +p('Machine loss hours','Floor • Machine type • individual machine','bdMachineHours',true)
+ +p('Daily shutdown count','Floor • Machine type; 24:00 = 1 event','bdShutdown',true)
+ +p('All machine types — capacity loss (Ton)','All types and all floors • date and reason filters only','bdAllTypeKg',true)
+ +p('All machine types — capacity loss %','All types and all floors • known capacity','bdAllTypePct',true)
+ +p('All machine types — loss hours','All types and all floors • date and reason filters only','bdAllTypeHours',true)
+ +panel('Machine-type breakdown','Loss quantity, weighted %, hours and production',bdTable(groups,'Machine type'),true)
+ +panel('Floor breakdown','* One or more capacities missing',bdTable(floors,'Floor'),true)
+ +panel('Machine-wise breakdown','* Missing capacity excluded from percentage',bdTable(machines,'Machine'),true)
+ +panel('Reason-wise breakdown','Reason contribution as % of selected known capacity',bdTable(reasons,'Loss reason'),true)
+ +panel('Loss detail','Non-zero recorded events • Excel export includes all matching events',tableHTML(a.rows.slice(0,500).map(r=>({Date:r[0],Floor:src.machines[r[1]].floor,Machine:src.machines[r[1]].id,Reason:src.reasons[r[2]],'Loss kg':r[4],'Loss hours':r[3],'Shutdown times':r[5]}))),true);
+ // Build one sparse loss index for the selected filters; no repeated scan per plotted point.
+ const covered=new Set(src.coverage||[]),active=new Set(src.activeDates);
+ const dayIndex=new Map(),monthIndex=new Map(),reasonIndex=new Map();
+ const add=(map,k,r)=>{const x=map.get(k)||{kg:0,hours:0,count:0,knownKg:0};x.kg+=r[4]||0;x.hours+=r[3]||0;x.count+=r[5]||0;if(src.machines[r[1]].cap!=null)x.knownKg+=r[4]||0;map.set(k,x)};
+ for(const r of a.rows){const m=src.machines[r[1]],pair=m.floor+' • '+m.type;add(dayIndex,pair+'|'+r[0],r);add(monthIndex,pair+'|'+r[0].slice(0,7),r);add(reasonIndex,pair+'|'+src.reasons[r[2]],r)}
+ const monthKeys=unique(a.dates.map(d=>d.slice(0,7)));
+ const capSum=ms=>ms.reduce((n,m)=>n+(m.capacity||0),0);
+ const dailyCap=(pair,d)=>active.has(d)?pair.stats.reduce((n,m)=>n+(covered.has(d+'|'+m.index)?m.cap||0:0),0):0;
+ const monthCap=new Map();
+ for(const key of monthKeys)for(const pair of pairDefs){let cap=0;const mf={...f,month:[key],from:f.from&&f.from>key+'-01'?f.from:key+'-01',to:f.to&&f.to<bdMonthEnd(key)?f.to:bdMonthEnd(key)};for(const m of pair.stats)cap+=(m.cap||0)*bdWorkingDays(src,mf,m).days;monthCap.set(pair.label+'|'+key,cap)}
+ const plot=(id,labels,index,kind,capacity,line=false)=>{
+   const sets=pairDefs.map(pair=>({label:pair.label+(kind==='pct'?' (%)':kind==='kg'?' (T)':kind==='hours'?' (h)':' (times)'),data:labels.map(d=>{const x=index.get(pair.label+'|'+d)||{kg:0,hours:0,count:0,knownKg:0};if(kind==='pct'){const cap=capacity(pair,d);return cap>0?x.knownKg/cap:null}return kind==='kg'?x.kg/1000:x[kind]})}));
+   if(kind==='pct'){bd83PercentChart(id,labels,sets,line)}
+   else if(line)lineChart(id,labels,sets);else groupedBarChart(id,labels,sets)
+ };
+ plot('bdDaily',a.dates,dayIndex,'kg',null,true);plot('bdHours',a.dates,dayIndex,'hours',null,true);plot('bdDailyPct',a.dates,dayIndex,'pct',dailyCap,true);plot('bdShutdown',a.dates,dayIndex,'count',null,true);
+ plot('bdMonthly',monthKeys,monthIndex,'kg',null);plot('bdMonthlyHours',monthKeys,monthIndex,'hours',null);plot('bdMonthlyPct',monthKeys,monthIndex,'pct',(pair,key)=>monthCap.get(pair.label+'|'+key));
+ const pairGroup=(stats,field,other,labels,otherLabels,id,kind)=>{
+   const sets=otherLabels.map(name=>({label:name+(kind==='pct'?' (%)':kind==='kg'?' (T)':' (h)'),data:labels.map(label=>{const xs=stats.filter(m=>m[field]===label&&m[other]===name),kg=xs.reduce((n,m)=>n+m.kg,0),cap=capSum(xs),known=xs.filter(m=>m.cap!=null).reduce((n,m)=>n+m.kg,0);return kind==='pct'?(cap>0?known/cap:null):kind==='kg'?kg/1000:xs.reduce((n,m)=>n+m.hours,0)})}));
+   if(kind==='pct')bd83PercentChart(id,labels,sets);else groupedBarChart(id,labels,sets);
+ };
+ const types=unique(a.stats.map(m=>m.type)),floorNames=unique(a.stats.map(m=>m.floor));
+ for(const [id,kind] of [['bdTypeChart','kg'],['bdTypePct','pct'],['bdTypeHours','hours']])pairGroup(a.stats,'type','floor',types,floorNames,id,kind);
+ for(const [id,kind] of [['bdFloorChart','kg'],['bdFloorPct','pct'],['bdFloorHours','hours']])pairGroup(a.stats,'floor','type',floorNames,types,id,kind);
+ const reasonLabels=reasons.filter(x=>x.kg||x.hours).map(x=>x.label);
+ plot('bdReasonChart',reasonLabels,reasonIndex,'kg',null);plot('bdReasonHours',reasonLabels,reasonIndex,'hours',null);plot('bdReasonPct',reasonLabels,reasonIndex,'pct',pair=>capSum(pair.stats));
+ const machineLabels=a.stats.map(m=>m.floor+' • '+m.type+' • '+m.id);
+ groupedBarChart('bdMachineChart',machineLabels,[{label:'Loss (T)',data:a.stats.map(m=>m.kg/1000)}]);
+ bd83PercentChart('bdMachinePct',machineLabels,[{label:'Loss %',data:a.stats.map(m=>m.capacity>0?m.kg/m.capacity:null)}]);
+ groupedBarChart('bdMachineHours',machineLabels,[{label:'Loss hours',data:a.stats.map(m=>m.hours)}]);
+ const all=bdAggregate(src,{...f,type:[],floor:[],machine:[]}),at=unique(all.stats.map(m=>m.type)),af=unique(all.stats.map(m=>m.floor));
+ for(const [id,kind] of [['bdAllTypeKg','kg'],['bdAllTypePct','pct'],['bdAllTypeHours','hours']])pairGroup(all.stats,'type','floor',at,af,id,kind);
  const bind=(id,key)=>{const search=$('#'+id+'Search');search.oninput=()=>{const q=search.value.toLowerCase();$$('#'+id+'List .ott-multi-option').forEach(el=>el.classList.toggle('hidden',!el.dataset.multiSearch.includes(q)))};const apply=values=>{f[key]=values;if(key==='type'||key==='floor')f.machine=[];render()};$('#'+id+'Apply').onclick=()=>apply($$('.'+id+'Box').filter(x=>x.checked).map(x=>x.value));$('#'+id+'Clear').onclick=()=>apply([])};[['bdType','type'],['bdFloor','floor'],['bdMachine','machine'],['bdReason','reason']].forEach(x=>bind(...x));$('#ottMonthApply').onclick=()=>{f.month=$$('.ottMonthBox').filter(x=>x.checked).map(x=>x.value);bdMonthRange(src,f);render()};$('#ottMonthAll').onclick=()=>{f.month=[];bdMonthRange(src,f);render()};$('#bdFrom').onchange=e=>{f.from=e.target.value;render()};$('#bdTo').onchange=e=>{f.to=e.target.value;render()};$('#bdReset').onclick=()=>{state.breakdownFilters=bdFilterDefaults(src);render()};$('#bdExport').onclick=()=>bdExport(src,a);
 }
 
@@ -9669,11 +9751,76 @@ function formatChartDataValue(v,isPct,isDuration=false){if(v===null||v===undefin
 function compactChartLabelValue(v,isPct,isDuration=false){if(isDuration)return formatDuration(v,false);const n=Number(v);if(!Number.isFinite(n))return '';if(isPct)return (n*100).toFixed(Math.abs(n*100)>=10?0:1)+'%';const a=Math.abs(n);if(a>=1000000)return (n/1000000).toFixed(a>=10000000?0:1)+'M';if(a>=1000)return (n/1000).toFixed(a>=100000?0:1)+'K';if(a>=100)return Math.round(n).toLocaleString();if(a>=10)return n.toFixed(1).replace(/\.0$/,'');return n.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')}
 const tpChartValueLabels={id:'tpChartValueLabels',afterDatasetsDraw(chart,args,opts){if(opts?.display===false)return;const panel=chart.canvas?.closest('.panel'),title=panel?.querySelector('h3')?.textContent||'',isPct=chartLooksPercent(title,chart),isDuration=!!chart?.$tpDuration,ctx=chart.ctx,area=chart.chartArea;if(!area)return;const dark=document.body.classList.contains('dark-mode'),isHorizontal=chart.options?.indexAxis==='y',labels=chart.data?.labels||[],visibleSets=chart.data?.datasets?.filter((_,i)=>!chart.getDatasetMeta(i).hidden)||[],full=panel&&document.fullscreenElement===panel;const perSeriesTarget=isHorizontal?labels.length:Math.max(6,Math.floor(area.width/(full?38:58))),step=Math.max(1,Math.ceil(labels.length/perSeriesTarget));ctx.save();ctx.font=`600 ${full?10:9}px Inter,Arial,sans-serif`;ctx.textBaseline='middle';chart.data.datasets.forEach((ds,di)=>{const meta=chart.getDatasetMeta(di);if(meta.hidden)return;const stroke=ds.borderColor||ds.backgroundColor||'#087252';meta.data.forEach((el,i)=>{if(!isHorizontal&&i%step!==0&&i!==labels.length-1)return;const raw=Array.isArray(ds.data)?ds.data[i]:null,n=typeof raw==='object'&&raw!==null?(raw.y??raw.x):raw;if(n===null||n===undefined||!Number.isFinite(Number(n)))return;const text=compactChartLabelValue(n,isPct,isDuration);if(!text)return;ctx.save();const metrics=ctx.measureText(text),pad=2,bg=dark?'rgba(16,35,28,.82)':'rgba(255,255,255,.82)',fg=dark?'#e8f4ee':'#41514a';if(isHorizontal){let x=el.x+5,align='left';if(x+metrics.width+pad*2>area.right){x=el.x-5;align='right'}ctx.textAlign=align;const rx=align==='left'?x-pad:x-metrics.width-pad,ry=el.y-7;ctx.fillStyle=bg;ctx.fillRect(rx,ry,metrics.width+pad*2,14);ctx.fillStyle=fg;ctx.fillText(text,x,el.y)}else{let x=el.x,y=el.y-(8+((di%3)*11));if(y<area.top+8)y=el.y+10+((di%3)*11);x=Math.max(area.left+metrics.width/2+2,Math.min(area.right-metrics.width/2-2,x));ctx.textAlign='center';ctx.fillStyle=bg;ctx.fillRect(x-metrics.width/2-pad,y-7,metrics.width+pad*2,14);ctx.fillStyle=fg;ctx.fillText(text,x,y)}ctx.restore()})});ctx.restore()}};
 Chart.register(tpChartValueLabels);
+
+/* v83: chart series averages and zero-volume buyer suppression. */
+function v83ChartBuyerFilter(chart){
+  const id=chart.canvas?.id||'',panel=chart.canvas?.closest('.panel'),note=panel?.querySelector('.note')?.textContent||'';
+  const isBuyer=['dyeBuyer','knBuyer','delBuyer','buyers','ydBuyerSub'].includes(id)||(['ydOverall','ydIn'].includes(id)&&/buyer-wise/i.test(note));
+  if(!isBuyer)return;
+  const d=chart.data,labels=d.labels||[],sets=d.datasets||[];
+  const keep=labels.map((_,i)=>i).filter(i=>sets.some(ds=>{const v=ds.data?.[i];return v!==null&&v!==undefined&&Number.isFinite(Number(v))&&Number(v)!==0}));
+  if(keep.length===labels.length)return;
+  d.labels=keep.map(i=>labels[i]);sets.forEach(ds=>{const old=ds.data;ds.data=keep.map(i=>old[i])});
+}
+const V83_KG_CHARTS=new Set(['dyeProdTrend','dyeBuyer','ovSnapReceived','ovSnapDyeProd','knOverall','knProdShare','knBuyer','finHeat','finHand','finStProd','finDrProd','finCoProd','finBrProd','finPeProd','ydOverall','ydIn','ydBuyerSub','ydComponents','ydTwist','delReceived','delDelivered','delExPO','delAdditional','delTotalEx','delBuyer','buyers']);
+function v83SeriesAverage(chart,ds){
+  const id=chart.canvas?.id||'',label=ds.label||'Value',values=(ds.data||[]).filter(v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))).map(Number);
+  if(!values.length)return '—';
+  let value=values.reduce((a,b)=>a+b,0)/values.length;
+  const percent=ds.yAxisID==='yPct'||chart.$tpPercent===true;
+  if(id==='delDelivered'){const b=v83DeliveryAverage(deliveryDateRows(),'delivery','Delivered','Delivered');value=b.value;if(value===null)return '—'}
+  // Full-range daily quantities: follow Days Setup just as the corresponding KPI cards do.
+  // Last-7/15-day previews, buyer charts and percentage/duration charts average their actual plotted points.
+  const note=chart.canvas?.closest?.('.panel')?.querySelector('.note')?.textContent||'';
+  let basis=null,topic=label,tab='';
+  if(id==='dyeProdTrend'){tab='dyeing';basis=dyeingBuyerRows();topic=label==='Prod. EKL+Ext'?'Prod. EKL + Ext':label}
+  else if(id==='knOverall'||(id==='knProdShare'&&!percent)){tab='knitting';basis=kpiSelectedBuyers().length?knittingBuyerRows():knittingDateRows();topic=id==='knOverall'?'Knitting Overall Prod.':label==='In-house Production'?'Knitting In-house Prod.':'Knitting Subcontract Prod.'}
+  else if(/^fin(?:Heat|Hand|StProd|DrProd|CoProd|BrProd|PeProd)$/.test(id)){tab='finishing';basis=finishingDateRows()}
+  else if(/^yd(?:Overall|In|Components|Twist|Thread)$/.test(id)&&!/buyer-wise/i.test(note)){tab='yarn';basis=yarnDyeingDateRows();topic=label==='Total In-house Prod.'?'Total In-house Prod.':label}
+  else if(['delReceived','delExPO','delAdditional','delTotalEx'].includes(id)){tab='delivery';basis=deliveryDateRows();topic=({delReceived:'Received',delExPO:'Excess Delivery without PO Qty',delAdditional:'Additional Delivery Qty',delTotalEx:'Total Excess (Qty)'})[id]}
+  if(basis?.length){
+    const fallback=new Set(basis.map(r=>r.Date).filter(Boolean)).size;
+    const days=daysSetupKpiGone(tab,topic,fallback,basis);
+    if(days>0)value=values.reduce((a,b)=>a+b,0)/days;
+    else return '—';
+  }
+  if(chart.$tpDuration)return formatDuration(value,true);
+  if(percent)return (value*100).toFixed(1)+'%';
+  if(/^bd/.test(id)&&/%/.test(label))return value.toFixed(1)+'%';
+  if(V83_KG_CHARTS.has(id))return (value/1000).toFixed(1)+' T';
+  const n=value.toLocaleString(undefined,{maximumFractionDigits:1,minimumFractionDigits:0});
+  if(/^dailyTrend/.test(id)||/\(T\)|\(Ton\)/i.test(label))return n+' T';
+  if(/hour|\(h\)/i.test(label))return n+' h';
+  if(/cone/i.test(label))return n+' cones';
+  if(/days?|\[day\]/i.test(label))return n+' days';
+  if(/kg/i.test(label))return n+' kg';
+  if(/shutdown|\(times\)/i.test(label))return n+' times';
+  return n;
+}
+function v83ChartAverageNote(chart){
+  const canvas=chart.canvas;if(!canvas||!canvas.isConnected)return;
+  const panel=canvas.closest('.panel,section.card');if(!panel)return;
+  let note=panel.matches('section.card')?panel.querySelector(':scope > .tp-chart-average-line'):panel.querySelector(':scope > .note');
+  if(!note){
+    const head=panel.querySelector(':scope > .ch')||panel.querySelector(':scope > h3');
+    if(!head)return;
+    note=panel.querySelector(':scope > .tp-chart-average-line');
+    if(!note){note=document.createElement('div');note.className='note tp-chart-average-line';head.after(note)}
+  }
+  let span=note.querySelector('.tp-series-average');
+  if(!span){span=document.createElement('span');span.className='tp-series-average';note.append(span)}
+  const sets=chart.data?.datasets||[];
+  const text=sets.map(ds=>(ds.label||'Value')+' '+v83SeriesAverage(chart,ds)).join(', ');
+  span.textContent=(note.childNodes.length>1?' • ':'')+'Avg: '+(text||'—');
+}
+const v83ChartPresentationPlugin={id:'v83ChartPresentation',beforeUpdate(chart){v83ChartBuyerFilter(chart)},afterUpdate(chart){queueMicrotask(()=>{try{v83ChartAverageNote(chart)}catch(e){console.warn('Chart average:',e)}})}};
+Chart.register(v83ChartPresentationPlugin);
+
 Chart.defaults.font.size=11;
 Chart.defaults.font.weight='600';
 Chart.defaults.plugins.legend.labels.font={size:11,weight:'700'};
 
-function showPanelChartData(btn){const panel=btn?.closest('.panel'),canvas=panel?.querySelector('canvas');if(!canvas)return;const chart=Chart.getChart(canvas);if(!chart)return;const title=panel.querySelector('h3')?.textContent||'Chart Data',labels=chart.data?.labels||[],sets=chart.data?.datasets||[],isPct=chartLooksPercent(title,chart),isDuration=!!chart?.$tpDuration,modal=$('#chartDataModal');$('#chartDataTitle').textContent=title+' — Data';$('#chartDataMeta').textContent=`${labels.length.toLocaleString()} plotted point${labels.length===1?'':'s'} • ${sets.length} series`;let html='<div class="table-wrap" style="max-height:68vh"><table><thead><tr><th>Label</th>'+sets.map(s=>`<th>${esc(s.label||'Value')}</th>`).join('')+'</tr></thead><tbody>';for(let i=0;i<labels.length;i++){html+=`<tr><td>${esc(labels[i]??'')}</td>`+sets.map(ds=>`<td class="num">${formatChartDataValue(ds.data?.[i],isPct,isDuration)}</td>`).join('')+'</tr>'}html+='</tbody></table></div>';$('#chartDataBody').innerHTML=html;modal.classList.remove('hidden');document.body.style.overflow='hidden'}
+function showPanelChartData(btn){const panel=btn?.closest('.panel'),canvas=panel?.querySelector('canvas');if(!canvas)return;const chart=Chart.getChart(canvas);if(!chart)return;const title=panel.querySelector('h3')?.textContent||'Chart Data',labels=chart.data?.labels||[],sets=chart.data?.datasets||[],isPct=chartLooksPercent(title,chart),isDuration=!!chart?.$tpDuration,modal=$('#chartDataModal');$('#chartDataTitle').textContent=title+' — Data';$('#chartDataMeta').textContent=`${labels.length.toLocaleString()} plotted point${labels.length===1?'':'s'} • ${sets.length} series`;let html='<div class="table-wrap" style="max-height:68vh"><table><thead><tr><th>Label</th>'+sets.map(s=>`<th>${esc(s.label||'Value')}</th>`).join('')+'</tr></thead><tbody>';for(let i=0;i<labels.length;i++){html+=`<tr><td>${esc(labels[i]??'')}</td>`+sets.map(ds=>`<td class="num">${formatChartDataValue(ds.data?.[i],ds.yAxisID==='yPct'||(ds.yAxisID!=='yQty'&&isPct),isDuration)}</td>`).join('')+'</tr>'}html+='</tbody></table></div>';$('#chartDataBody').innerHTML=html;modal.classList.remove('hidden');document.body.style.overflow='hidden'}
 function closeChartData(){const modal=$('#chartDataModal');if(modal)modal.classList.add('hidden');document.body.style.overflow=''}
 let lastPanelFullscreen=null;
 function resizeAllChartsToContainers(){requestAnimationFrame(()=>requestAnimationFrame(()=>{state.charts.forEach(c=>{const wrap=c.canvas?.closest('.chart-wrap');if(!wrap)return;const w=Math.max(1,Math.floor(wrap.clientWidth)),h=Math.max(1,Math.floor(wrap.clientHeight));c.resize(w,h)})}))}
