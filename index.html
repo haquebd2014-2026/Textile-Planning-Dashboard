@@ -3755,6 +3755,7 @@ html.tpp-scroll-lock #app main.page.tpp-instant,#tpp-root.tpp-instant .tpp-panel
       <button data-tab="lock_event">Event Detail</button>
     </div>
   </div>
+  <div class="lock-menu-wrap hidden" id="salesMenuWrap"><button class="lock-menu-toggle" id="salesMenuBtn" type="button">Sales Update <span class="lock-menu-arrow">⌄</span></button><div class="lock-submenu"><button data-tab="sales_dashboard">Sales Dashboard</button><button data-tab="sales_orders">Order Wise Status</button></div></div>
   <div class="data-menu-wrap" id="dataMenuWrap" data-days-menu-key="data">
     <button class="data-menu-toggle" id="dataManagementBtn" type="button">Data Management <span class="data-menu-arrow">⌄</span></button>
     <div class="data-submenu" id="dataSubmenu">
@@ -3969,6 +3970,8 @@ const MENU_DEFS=[
   {key:'ott_overall',label:'Overall OTT'},
   {key:'lock_board',label:'Lock Plan Details Board'},
   {key:'lock_event',label:'Event Detail'},
+  {key:'sales_dashboard',label:'Sales Dashboard'},
+  {key:'sales_orders',label:'Order Wise Status'},
   {key:'daily_summary',label:'Daily Summary'},
   {key:'data',label:'Data Management'},
   {key:'days_setup',label:'Days Setup'},
@@ -3980,7 +3983,7 @@ const MENU_DEFS=[
 ];
 const DATA_UPLOAD_PERMISSION_KEYS=[
   'upload_dyeing','upload_knitting','upload_finishing','upload_delivery','upload_yarn','upload_chemical','upload_etl','upload_targets',
-  'upload_ott_yarn','upload_ott_knitting','upload_ott_dyeing','upload_ott_delivery','upload_ott_lock','upload_lock_details','upload_pmc_urgent','upload_daily_summary','upload_order_closure','upload_breakdown_finishing','upload_breakdown_dyeing'
+  'upload_ott_yarn','upload_ott_knitting','upload_ott_dyeing','upload_ott_delivery','upload_ott_lock','upload_lock_details','upload_pmc_urgent','upload_daily_summary','upload_order_closure','upload_breakdown_finishing','upload_breakdown_dyeing','upload_sales_update'
 ];
 const CONVERTER_PERMISSION_KEYS=[
   'converter_upload_01','converter_download_01_urgent','converter_download_01_clean',
@@ -3992,6 +3995,7 @@ const CONVERTER_PERMISSION_KEYS=[
   'converter_close_upload_01','converter_close_upload_02','converter_close_upload_03','converter_close_download'
 ];
 const DEFAULT_PERMISSIONS={
+  sales_dashboard:false,sales_orders:false,upload_sales_update:false,
   overview:true,dyeing:true,knitting:true,finishing:true,delivery:true,yarn:true,chemical:true,etl:true,
   ott_yarn:true,ott_knitting:true,ott_dyeing:true,ott_delivery:true,ott_lock:true,ott_booking:true,ott_overall:true,
   lock_board:true,lock_event:true,daily_summary:true,data:false,days_setup:false,target_setup:false,converter:false,order_closure:false,upload_order_closure:false,breakdown_finishing:false,upload_breakdown_finishing:false,breakdown_dyeing:false,upload_breakdown_dyeing:false,
@@ -6256,6 +6260,7 @@ function applyMenuPermissions(){
   const kBoard=$('#kpiMenuWrap');if(kBoard)kBoard.classList.toggle('hidden',!KPI_TABS.some(t=>p[t]===true));
   const oBoard=$('#ottMenuWrap');if(oBoard)oBoard.classList.toggle('hidden',!OTT_TABS.some(t=>p[t]===true));
   const lockWrap=$('#lockMenuWrap');if(lockWrap)lockWrap.classList.toggle('hidden',!(p.lock_board===true||p.lock_event===true));
+  $('#salesMenuWrap')?.classList.toggle('hidden',!(p.sales_dashboard===true||p.sales_orders===true));
   const dailyBtn=$('.nav>button[data-tab="daily_summary"]');if(dailyBtn)dailyBtn.classList.toggle('hidden',p.daily_summary!==true);
 
   const dataWrap=$('#dataMenuWrap');
@@ -6275,6 +6280,8 @@ function applyMenuPermissions(){
     else if(firstOtt)state.tab=firstOtt;
     else if(canAccess('lock_board'))state.tab='lock_board';
     else if(canAccess('lock_event'))state.tab='lock_event';
+    else if(canAccess('sales_dashboard'))state.tab='sales_dashboard';
+    else if(canAccess('sales_orders'))state.tab='sales_orders';
     else if(canAccess('data'))state.tab='data';
     else if(canAccess('days_setup'))state.tab='days_setup';
     else if(canAccess('target_setup'))state.tab='target_setup';
@@ -6310,6 +6317,7 @@ const USER_PERMISSION_GROUPS=[
     ['lock_board','Lock Plan Details Board','Cards, charts and management reports'],
     ['lock_event','Event Detail','Event-level table with Booking No. filtering']
   ]},
+  {key:'sales_access',title:'Sales Update',icon:'SALE',desc:'Daily sales snapshot and order-wise status',items:[['sales_dashboard','Sales Dashboard','View sales KPIs and charts'],['sales_orders','Order Wise Status','View order and colour details'],['upload_sales_update','Upload Sales Update','Publish daily workbook with declared Update till date']]},
   {key:'daily',title:'Daily Summary',icon:'DAY',desc:'Daily production snapshot and source upload',items:[
     ['daily_summary','Daily Summary Dashboard','Daily production scenario, trends and management view'],
     ['upload_daily_summary','Upload Daily Summary Data','Upload / replace Daily Report Data sheet']
@@ -9787,6 +9795,52 @@ function renderKpiToolbarHeading(tab){
   $('#kpiManagementBtn').onclick=openKpiManagementView
 }
 
+/* V89 Sales Update — isolated native module. */
+const V89SALES_COLS=['Floor','RMG Unit','PMC','OrderNo','Buyer','Color','Target','Net Delivery','Delivery  Bal.','RFD','NRFD','WIP','Fabric Type','Yarn Bal.','Knit Bal','Dye Bal'];
+const V89SALES_NUM=[6,7,8,9,10,11,13,14,15],V89SALES_FILTER=[0,1,2,3,4,5,12];
+const v89sEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const v89sKey=v=>String(v??'').trim().toLowerCase().replace(/\s+/g,' ');
+const v89sLabel=(r,i)=>r[i]===null||r[i]===''?'(Blank)':String(r[i]);
+const v89sFmt=n=>n==null?'—':Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+const v89sTon=n=>n==null?'—':(n/1000).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:2});
+const v89sDate=d=>d?new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}):'Not declared';
+function v89sParse(wb){
+ const name=wb.SheetNames.find(n=>v89sKey(n)==='sales-3');if(!name)throw Error('Required sheet Sales-3 not found.');
+ const grid=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:null,raw:true,blankrows:false});
+ const header=grid[0]||[],map=V89SALES_COLS.map(c=>header.findIndex(h=>v89sKey(h)===v89sKey(c)));if(map.some(i=>i<0))throw Error('Missing required columns: '+V89SALES_COLS.filter((c,i)=>map[i]<0).join(', '));
+ const rows=[];for(let j=1;j<grid.length;j++){const src=grid[j];if(src.every(x=>x==null||x===''))continue;const row=map.map((p,i)=>{let v=src[p];if(v==null||v==='')return null;if(!V89SALES_NUM.includes(i))return String(v).trim();if(typeof v==='string'&&v.trim()==='')return null;const n=typeof v==='number'?v:Number(String(v).replace(/,/g,''));if(!Number.isFinite(n))throw Error(`Invalid number in row ${j+1}, ${V89SALES_COLS[i]}`);return n;});if(!row[3])throw Error(`Missing OrderNo at row ${j+1}`);rows.push(row);}
+ if(!rows.length)throw Error('No sales records in Sales-3.');return rows;
+}
+function v89sTotals(rows){const sums=V89SALES_NUM.map(i=>{let count=0,total=0;for(const r of rows)if(r[i]!=null){total+=r[i];count++;}return count?total:null;});const n=i=>sums[V89SALES_NUM.indexOf(i)];return {n,orders:new Set(rows.map(r=>r[3])).size,pending:rows.reduce((s,r)=>s+Math.max(0,r[8]??0),0),excess:rows.reduce((s,r)=>s+Math.max(0,-(r[8]??0)),0),pct:n(6)>0&&n(7)!=null?n(7)/n(6)*100:null};}
+function v89sGroup(rows,i){const groups=new Map();for(const r of rows){let k=v89sLabel(r,i);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}return [...groups].map(([label,items])=>({label,items,t:v89sTotals(items)}));}
+function v89sStyle(){return `<style>
+.v89-sales{--sbg:#fff;--sfg:#15342a;--smuted:#65776f;--sline:#d9e6df;--ssoft:#f2f8f5;color:var(--sfg);font:14px/1.4 'Segoe UI',sans-serif;grid-column:1/-1;width:100%;min-width:0;display:grid;gap:13px}.dark-mode .v89-sales{--sbg:#14221d;--sfg:#e6f4eb;--smuted:#b1c5b9;--sline:#385146;--ssoft:#1d3228}.v89-sales *{box-sizing:border-box}.v89-sales h2,.v89-sales h3,.v89-sales p{margin:0}.v89-sales .shero{background:linear-gradient(115deg,#084c39,#126d51);color:white;padding:20px 24px;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.v89-sales .shero h2{font-size:28px;letter-spacing:-.5px}.v89-sales .seye{font-size:11px;text-transform:uppercase;letter-spacing:1.6px;color:#bce7ce;font-weight:700}.v89-sales .sdate{padding:9px 18px;border-radius:9px;background:#f4d87a;color:#173626;min-width:180px;text-align:center}.v89-sales .sdate b{display:block;font-size:25px}.v89-sales .sdate span{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px}.v89-sales .sbox{background:var(--sbg);border:1px solid var(--sline);border-radius:10px;padding:15px;min-width:0}.v89-sales .scards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px}.v89-sales .scard{border-left:4px solid #229674}.v89-sales .scard b{font-size:clamp(22px,2.2vw,34px);display:block;font-variant-numeric:tabular-nums}.v89-sales .scard span,.v89-sales .muted{color:var(--smuted);font-size:12px}.v89-sales .srow{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.v89-sales button,.v89-sales input,.v89-sales select{font:inherit;color:var(--sfg);background:var(--sbg);border:1px solid var(--sline);border-radius:6px;padding:8px 10px}.v89-sales button{cursor:pointer;font-weight:600}.v89-sales button.primary{background:#087253;color:white;border-color:#087253}.v89-sales button:disabled{opacity:.5;cursor:not-allowed}.v89-sales .sfilters{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}.v89-sales .sfilter{position:relative;min-width:125px;flex:1}.v89-sales .sfilter>span{display:block;font-size:11px;font-weight:700;color:var(--smuted);margin-bottom:3px}.v89-sales summary{cursor:pointer;list-style:none;border:1px solid var(--sline);border-radius:6px;padding:8px 10px;background:var(--sbg);white-space:nowrap}.v89-sales summary::after{content:' ⌄';float:right}.v89-sales .spop{position:absolute;top:100%;left:0;z-index:70;min-width:245px;max-width:320px;padding:10px;background:var(--sbg);border:1px solid var(--sline);box-shadow:0 8px 25px #0002;border-radius:8px}.v89-sales .spop input[type=search]{width:100%}.v89-sales .spop label{display:flex;gap:8px;align-items:center;padding:5px;cursor:pointer;overflow-wrap:anywhere}.v89-sales .sopts{max-height:200px;overflow:auto}.v89-sales .scols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.v89-sales .sbars{display:grid;gap:8px;margin-top:12px}.v89-sales .sbar{display:grid;grid-template-columns:minmax(85px,1fr) 2fr minmax(80px,auto);gap:8px;align-items:center;font-size:13px}.v89-sales .strack{height:13px;background:var(--ssoft);border-radius:4px;overflow:hidden}.v89-sales .strack i{display:block;height:100%;background:#1c9b75;border-radius:4px}.v89-sales .stable{overflow:auto;max-height:65vh;margin-top:12px}.v89-sales table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}.v89-sales th{position:sticky;top:0;z-index:1;background:#146347;color:#fff;padding:9px;white-space:nowrap;text-align:center}.v89-sales td{border-bottom:1px solid var(--sline);padding:8px;text-align:center;white-space:nowrap}.v89-sales tbody tr:nth-child(even){background:var(--ssoft)}.v89-sales .snegative{color:#c76636;font-weight:700}.v89-sales .spositive{color:#c76d16;font-weight:700}.v89-sales .sdetail{background:var(--ssoft);padding:10px;margin:10px 0}.v89-sales .sdetail td{white-space:normal}.v89-sales .sstatus{padding:6px 0;color:var(--smuted)}.v89-sales .sfoot{font-size:12px;color:var(--smuted)}.v89-sales [hidden]{display:none!important}.v89-sales:fullscreen{background:var(--ssoft);overflow:auto;padding:20px}.v89-sales .slegend{display:flex;gap:12px;font-size:12px;margin:8px 0}.v89-sales .sduo{display:grid;gap:3px}.v89-sales .sduo .strack{height:10px}.v89-sales .sduo .target i{background:#87a8a0}.v89-sales .sduo .delivery i{background:#168b61}@media(max-width:900px){.v89-sales .scols{grid-template-columns:1fr}.v89-sales .shero h2{font-size:23px}.v89-sales .sfilter{min-width:135px}}
+</style>`;}
+async function v89sRead(){const {data,error}=await sb.from('sales_update_snapshot').select('update_till,file_name,rows,uploaded_at').eq('id',1).maybeSingle();if(error)throw error;return data;}
+function v89sUploadCard(root){
+ const host=document.createElement('section');host.className='v89-sales';host.innerHTML=v89sStyle()+`<div class="sbox"><h3>Sales Update — daily source upload</h3><p class="muted">Required sheet: Sales-3 · 16 columns · replaces the previous sales snapshot only.</p><div class="srow" style="margin:12px 0"><label>Update till <input type="date" data-s-date required></label><input type="file" data-s-file accept=".xlsb,.xlsx,.xlsm,.xls"><button type="button" class="primary" data-s-upload>Validate &amp; publish</button></div><div class="sstatus" data-s-status role="status">Checking current snapshot…</div></div>`;root.append(host);
+ const q=s=>host.querySelector(s),status=q('[data-s-status]'),btn=q('[data-s-upload]');let current=null;
+ v89sRead().then(d=>{current=d;if(host.isConnected)status.textContent=d?`Current: Update till ${v89sDate(d.update_till)} · ${d.rows.length} rows · ${d.file_name}`:'No sales snapshot published yet.';}).catch(e=>{if(host.isConnected)status.textContent='Read failed: '+e.message;});
+ btn.onclick=async()=>{if(!effectivePermissions().upload_sales_update)return;const date=q('[data-s-date]').value,file=q('[data-s-file]').files[0];if(!date||!file){status.textContent='Select the Update till date and source file.';return;}if(file.size>30*1024*1024){status.textContent='File exceeds 30 MB.';return;}btn.disabled=true;try{status.textContent='Validating workbook…';const rows=v89sParse(XLSX.read(await file.arrayBuffer(),{type:'array'}));const latest=await v89sRead();if(!confirm(`Publish ${rows.length} colour-wise records, Update till ${v89sDate(date)}?${latest?' This replaces the previous Sales Update snapshot ('+v89sDate(latest.update_till)+').':''}`)){status.textContent='Upload cancelled. Previous data retained.';return;}const {data:{user},error:authError}=await sb.auth.getUser();if(authError||!user)throw Error('Sign in again before publishing.');const {error}=await sb.from('sales_update_snapshot').upsert({id:1,update_till:date,file_name:file.name,rows,uploaded_by:user.id,uploaded_at:new Date().toISOString()},{onConflict:'id'});if(error)throw error;status.textContent=`Published ${rows.length} rows · Update till ${v89sDate(date)}.`;q('[data-s-file]').value='';if(state.tab==='sales_dashboard'||state.tab==='sales_orders')render();}catch(e){status.textContent='Upload failed: '+(e.message||e);}finally{btn.disabled=false;}};
+}
+function v89sTable(headers,rows){return `<div class="stable"><table><thead><tr>${headers.map(h=>`<th>${v89sEsc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${v89sEsc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
+function v89sMount(root,snap,ordersMode){
+ const data=snap?.rows||[],selection=new Map(),allOptions=new Map(V89SALES_FILTER.map(i=>[i,[...new Set(data.map(r=>v89sLabel(r,i)))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))]));let page=0,sort='pending',dir=-1,opened=null,per=25;
+ root.innerHTML=v89sStyle()+`<section class="shero"><div><div class="seye">Textile planning · Sales Update</div><h2>${ordersMode?'Order Wise Status':'Sales Dashboard'}</h2><p>${data.length?`${v89sEsc(snap.file_name)} · ${data.length.toLocaleString()} colour-wise rows`:'No daily source uploaded'}</p></div><div class="sdate"><span>Update till</span><b>${v89sEsc(v89sDate(snap?.update_till))}</b></div></section><div class="sbox"><div class="srow" style="justify-content:space-between"><b>Filter the current snapshot</b><div class="srow"><button data-s-reset>Reset filters</button><button data-s-reload>Refresh</button><button data-s-full>Full screen</button><button class="primary" data-s-export>Export Excel</button></div></div><div class="sfilters" data-s-filters style="margin-top:12px"></div></div><div data-s-body></div><p class="sfoot">Quantities assumed kg; dashboard quantities shown in tons (1,000 kg). Signed balances and blank values are preserved. Positive colour-level delivery balances are shown separately from net balance. RFD, NRFD and WIP are shown independently, not added together. Snapshot only; no date trend is inferred.</p>`;
+ const q=s=>root.querySelector(s),filters=q('[data-s-filters]');
+ for(const i of V89SALES_FILTER){const field=document.createElement('div');field.className='sfilter';field.innerHTML=`<span>${v89sEsc(V89SALES_COLS[i])}</span><details><summary>All values</summary><div class="spop"><input type="search" placeholder="Search ${v89sEsc(V89SALES_COLS[i])}…"><label><input type="checkbox" data-all> <b>Select all</b></label><div class="sopts"></div><div class="srow" style="justify-content:space-between;margin-top:8px"><span class="muted" data-count></span><button class="primary" data-apply>Apply</button></div></div></details>`;filters.append(field);const details=field.querySelector('details'),search=field.querySelector('input[type=search]'),list=field.querySelector('.sopts'),all=field.querySelector('[data-all]'),count=field.querySelector('[data-count]');let draft=new Set();const options=allOptions.get(i);function visible(){return options.filter(x=>x.toLowerCase().includes(search.value.toLowerCase()));}function refresh(){const vis=visible();all.checked=vis.length>0&&vis.every(x=>draft.has(x));all.indeterminate=vis.some(x=>draft.has(x))&&!all.checked;count.textContent=draft.size+' selected';}function draw(){list.replaceChildren();for(const val of visible()){const lab=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.checked=draft.has(val);cb.onchange=()=>{cb.checked?draft.add(val):draft.delete(val);refresh();};lab.append(cb,document.createTextNode(val));list.append(lab);}refresh();}details.ontoggle=()=>{if(details.open){for(const other of filters.querySelectorAll('details[open]'))if(other!==details)other.open=false;draft=new Set(selection.has(i)?selection.get(i):options);search.value='';draw();}};search.oninput=draw;all.onchange=()=>{for(const x of visible())all.checked?draft.add(x):draft.delete(x);draw();};field.querySelector('[data-apply]').onclick=()=>{if(draft.size===options.length)selection.delete(i);else selection.set(i,new Set(draft));details.querySelector('summary').textContent=selection.has(i)?`${draft.size} selected`:'All values';details.open=false;page=0;opened=null;paint();};}
+ const filtered=()=>data.filter(r=>[...selection].every(([i,s])=>s.has(v89sLabel(r,i))));
+ function cards(t){return `<div class="scards">${[['Sales target',v89sTon(t.n(6)),'Ton'],['Net delivery',v89sTon(t.n(7)),'Ton'],['Achievement',t.pct==null?'—':v89sFmt(t.pct)+'%','Net delivery / target'],['Delivery balance',v89sTon(t.n(8)),'Ton · signed net'],['Open colour balance',v89sTon(t.pending),'Ton · positive only'],['Orders',v89sFmt(t.orders),'Unique OrderNo'],['RFD',v89sTon(t.n(9)),'Ton'],['NRFD',v89sTon(t.n(10)),'Ton'],['WIP',v89sTon(t.n(11)),'Ton'],['Yarn balance',v89sTon(t.n(13)),'Ton · signed'],['Knit balance',v89sTon(t.n(14)),'Ton · signed'],['Dye balance',v89sTon(t.n(15)),'Ton · signed']].map(([a,b,c])=>`<div class="sbox scard"><strong>${a}</strong><b>${b}</b><span>${c}</span></div>`).join('')}</div>`;}
+ function compare(groups,title){const g=groups.slice().sort((a,b)=>(b.t.n(6)||0)-(a.t.n(6)||0)).slice(0,10),max=Math.max(1,...g.flatMap(x=>[x.t.n(6)||0,x.t.n(7)||0]));return `<div class="sbox"><h3>${title}</h3><div class="slegend">Target / Net delivery · Ton</div><div class="sbars">${g.map(x=>`<div class="sbar"><b>${v89sEsc(x.label)}</b><div class="sduo"><div class="strack target"><i style="width:${Math.max(0,(x.t.n(6)||0)/max*100)}%"></i></div><div class="strack delivery"><i style="width:${Math.max(0,(x.t.n(7)||0)/max*100)}%"></i></div></div><span>${v89sTon(x.t.n(6))} / ${v89sTon(x.t.n(7))}</span></div>`).join('')||'No records'}</div></div>`;}
+ function pendingChart(groups,title){const g=groups.slice().sort((a,b)=>b.t.pending-a.t.pending).slice(0,10),max=Math.max(1,...g.map(x=>x.t.pending));return `<div class="sbox"><h3>${title}</h3><p class="muted">Positive colour-level delivery balance · Ton</p><div class="sbars">${g.map(x=>`<div class="sbar"><b>${v89sEsc(x.label)}</b><div class="strack"><i style="width:${x.t.pending/max*100}%"></i></div><b>${v89sTon(x.t.pending)}</b></div>`).join('')||'No records'}</div></div>`;}
+ function orderSummary(rows){return v89sGroup(rows,3).map(g=>({...g,buyer:[...new Set(g.items.map(r=>v89sLabel(r,4)))].join(' / '),floor:[...new Set(g.items.map(r=>v89sLabel(r,0)))].join(' / '),pmc:[...new Set(g.items.map(r=>v89sLabel(r,2)))].join(' / ')}));}
+ function paint(){const rows=filtered(),t=v89sTotals(rows),body=q('[data-s-body]');q('[data-s-export]').disabled=!rows.length;if(!rows.length){body.innerHTML='<div class="sbox">No records match the selected filters.</div>';return;}if(!ordersMode){const buyers=v89sGroup(rows,4),floors=v89sGroup(rows,0),pmcs=v89sGroup(rows,2);body.innerHTML=cards(t)+`<div class="scols" style="margin-top:12px">${compare(buyers,'Top 10 buyers — Target vs delivery')}${compare(floors,'Floor-wise — Target vs delivery')}${pendingChart(buyers,'Top 10 buyers — Open balance')}${pendingChart(pmcs,'PMC-wise — Open balance')}</div><div class="sbox" style="margin-top:12px"><h3>Buyer-wise sales summary (Ton)</h3>${v89sTable(['Buyer','Orders','Target','Net Delivery','Ach. %','Net Balance','Open Balance','RFD','NRFD','WIP'],buyers.sort((a,b)=>b.t.pending-a.t.pending).map(g=>[g.label,g.t.orders,v89sTon(g.t.n(6)),v89sTon(g.t.n(7)),g.t.pct==null?'—':v89sFmt(g.t.pct)+'%',v89sTon(g.t.n(8)),v89sTon(g.t.pending),v89sTon(g.t.n(9)),v89sTon(g.t.n(10)),v89sTon(g.t.n(11))]))}</div>`;return;}
+ const groups=orderSummary(rows),val=g=>sort==='order'?g.label:sort==='target'?(g.t.n(6)??-Infinity):sort==='delivery'?(g.t.n(7)??-Infinity):g.t.pending;groups.sort((a,b)=>dir*(typeof val(a)==='string'?val(a).localeCompare(val(b),undefined,{numeric:true}):val(a)-val(b)));const pages=Math.max(1,Math.ceil(groups.length/per));page=Math.min(page,pages-1);const vis=groups.slice(page*per,(page+1)*per);const hdr=['OrderNo','Buyer','Floor','PMC','Colours','Target','Net Delivery','Ach. %','Delivery Bal.','Open Bal.','RFD','NRFD','WIP','Yarn Bal.','Knit Bal','Dye Bal','Status'];const head=hdr.map((h,i)=>`<th>${[0,5,6,9].includes(i)?`<button data-sort="${({0:'order',5:'target',6:'delivery',9:'pending'})[i]}" style="padding:3px 6px">${h} ↕</button>`:h}</th>`).join('');const details=g=>`<tr><td colspan="17"><div class="sdetail"><h3>Colour-wise details · ${v89sEsc(g.label)}</h3>${v89sTable(V89SALES_COLS,g.items.map(r=>r.map((v,i)=>V89SALES_NUM.includes(i)?v89sFmt(v):v??'—')))}</div></td></tr>`;body.innerHTML=`<div class="scards"><div class="sbox scard"><strong>Orders in view</strong><b>${groups.length}</b><span>${rows.length} colour-wise rows</span></div><div class="sbox scard"><strong>Target</strong><b>${v89sTon(t.n(6))}</b><span>Ton</span></div><div class="sbox scard"><strong>Net delivery</strong><b>${v89sTon(t.n(7))}</b><span>Ton</span></div><div class="sbox scard"><strong>Open colour balance</strong><b>${v89sTon(t.pending)}</b><span>Ton</span></div></div><div class="sbox" style="margin-top:12px"><div class="srow" style="justify-content:space-between"><h3>Order-wise status · quantities in kg</h3><div class="srow"><label>Rows <select data-per><option>25</option><option>50</option><option>100</option></select></label><button data-prev ${page===0?'disabled':''}>Previous</button><span>Page ${page+1} / ${pages}</span><button data-next ${page+1===pages?'disabled':''}>Next</button></div></div><p class="muted">Click an order number to expand its colour and fabric rows. Open means at least one positive colour balance above 0.01 kg; no completion date is inferred.</p><div class="stable"><table><thead><tr>${head}</tr></thead><tbody>${vis.map((g,j)=>{const tt=g.t,known=g.items.every(r=>r[8]!=null),status=tt.pending>.01?'Open':known?'No open colour balance':'Unknown';const values=[g.buyer,g.floor,g.pmc,new Set(g.items.map(r=>r[5])).size,v89sFmt(tt.n(6)),v89sFmt(tt.n(7)),tt.pct==null?'—':v89sFmt(tt.pct)+'%',v89sFmt(tt.n(8)),v89sFmt(tt.pending),... [9,10,11,13,14,15].map(i=>v89sFmt(tt.n(i))),status];return `<tr><td><button data-order="${j}">${v89sEsc(g.label)} ${opened===g.label?'▴':'▾'}</button></td>${values.map(x=>`<td>${v89sEsc(x)}</td>`).join('')}</tr>${opened===g.label?details(g):''}`;}).join('')}</tbody></table></div></div>`;q('[data-per]').value=String(per);q('[data-per]').onchange=e=>{per=Number(e.target.value);page=0;paint();};q('[data-prev]').onclick=()=>{page--;paint();};q('[data-next]').onclick=()=>{page++;paint();};body.querySelectorAll('[data-order]').forEach(b=>b.onclick=()=>{const id=vis[Number(b.dataset.order)].label;opened=opened===id?null:id;paint();});body.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{const k=b.dataset.sort;dir=sort===k?-dir:k==='order'?1:-1;sort=k;page=0;paint();});}
+ q('[data-s-reset]').onclick=()=>{selection.clear();filters.querySelectorAll('summary').forEach(x=>x.textContent='All values');filters.querySelectorAll('details').forEach(x=>x.open=false);page=0;opened=null;paint();};q('[data-s-reload]').onclick=()=>render();q('[data-s-full]').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else root.requestFullscreen?.().catch(()=>{});};q('[data-s-export]').onclick=()=>{const rows=filtered(),wb=XLSX.utils.book_new(),summary=orderSummary(rows).map(g=>[g.label,g.buyer,g.floor,g.pmc,new Set(g.items.map(r=>r[5])).size,...V89SALES_NUM.map(i=>g.t.n(i)),g.t.pending,g.t.pct]);XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['OrderNo','Buyer','Floor','PMC','Colours',...V89SALES_NUM.map(i=>V89SALES_COLS[i]),'Open Balance','Achievement %'],...summary]),'Order Summary');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([V89SALES_COLS,...rows]),'Colour Detail');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Update till',snap.update_till],['Source',snap.file_name],['Unit assumption','kg']]),'Snapshot Info');XLSX.writeFile(wb,`Sales_Update_${snap.update_till}.xlsx`);};paint();
+}
+function renderSalesUpdate(){metricCardSet([]);const tab=state.tab;if(!canAccess(tab))return;const host=document.createElement('div');host.className='v89-sales';$('#content').replaceChildren(host);host.innerHTML='<div class="sbox">Loading latest Sales Update…</div>';v89sRead().then(snap=>{if(!host.isConnected||state.tab!==tab||!canAccess(tab))return;v89sMount(host,snap,tab==='sales_orders');if(effectivePermissions().upload_sales_update)v89sUploadCard(host);}).catch(e=>{if(host.isConnected)host.textContent='Sales Update could not load: '+(e.message||e);});}
+
+
 function render(){
   if(!state.data)return;
   if(state.tab!=='supabase_monitor')stopSupabaseMonitorTimer();
@@ -9795,7 +9849,7 @@ function render(){
   const isOtt=OTT_TABS.includes(state.tab),isKpi=KPI_TABS.includes(state.tab),
         isLockDetails=['lock_board','lock_event'].includes(state.tab),isDaily=state.tab==='daily_summary',
         isMonitor=state.tab==='supabase_monitor',isDays=state.tab==='days_setup',
-        special=['data','days_setup','target_setup','converter','order_closure','breakdown_finishing','breakdown_dyeing','users','supabase_monitor'].includes(state.tab)||isOtt||isLockDetails||isDaily;
+        special=['data','days_setup','target_setup','converter','order_closure','breakdown_finishing','breakdown_dyeing','users','supabase_monitor','sales_dashboard','sales_orders'].includes(state.tab)||isOtt||isLockDetails||isDaily;
   $('.toolbar').classList.toggle('hidden',special);$('#exportBtn').classList.toggle('hidden',special||isKpi);
   const isOverview=state.tab==='overview';
   $('.toolbar')?.classList.toggle('overview-toolbar',isOverview);
@@ -9814,16 +9868,18 @@ function render(){
   const ob=$('#ottBoardBtn');if(ob)ob.classList.toggle('active',OTT_TABS.includes(state.tab));
   $('#bdMenuBtn')?.classList.toggle('active',['breakdown_finishing','breakdown_dyeing'].includes(state.tab));
   const lb=$('#lockDetailsBtn');if(lb)lb.classList.toggle('active',['lock_board','lock_event'].includes(state.tab));
+  $('#salesMenuBtn')?.classList.toggle('active',['sales_dashboard','sales_orders'].includes(state.tab));
   const db=$('#dataManagementBtn');if(db)db.classList.toggle('active',['data','days_setup','target_setup'].includes(state.tab));
 
   const fns={
     overview:renderOverview,dyeing:renderDyeing,knitting:renderKnitting,finishing:renderFinishing,delivery:renderDelivery,yarn:renderYarnDyeing,chemical:renderChemicalLab,etl:renderETL,
     ott_yarn:()=>renderOTTDept('ott_yarn'),ott_knitting:()=>renderOTTDept('ott_knitting'),ott_dyeing:()=>renderOTTDept('ott_dyeing'),ott_delivery:()=>renderOTTDept('ott_delivery'),ott_lock:()=>renderOTTDept('ott_lock'),ott_booking:renderOTTBooking,ott_overall:renderOTTOverall,
-    lock_board:renderLockPlanDetailsBoard,lock_event:renderLockPlanEventDetail,daily_summary:renderDailySummary,
+    lock_board:renderLockPlanDetailsBoard,lock_event:renderLockPlanEventDetail,daily_summary:renderDailySummary,sales_dashboard:renderSalesUpdate,sales_orders:renderSalesUpdate,
     data:renderData,days_setup:renderDaysSetup,target_setup:renderTargetSetup,converter:renderConverterStudio,order_closure:renderOrderClosure,breakdown_finishing:renderBreakdownFinishing,breakdown_dyeing:renderDyeingBreakdown,supabase_monitor:renderSupabaseMonitor,users:renderUsers
   };
   if(isKpi)renderKpiToolbarHeading(state.tab);else renderKpiToolbarHeading(null);
   (fns[state.tab]||renderOverview)();
+  if(state.tab==='data'&&effectivePermissions().upload_sales_update)v89sUploadCard($('#content'));
   applyAllFilterVisibility();v88InstallPickers();
   setTimeout(()=>daysCaptureLiveTopics(state.tab),0);
   if(special){$('#countText').textContent='';return}
@@ -10168,22 +10224,23 @@ function bindUI(){
   $$('.kpi-submenu button[data-tab],.ott-submenu button[data-tab],.lock-submenu button[data-tab],.data-submenu button[data-tab],.nav>button[data-tab]').forEach(b=>b.onclick=()=>{
     if(!canAccess(b.dataset.tab))return;
     state.tab=b.dataset.tab;
-    $('#kpiMenuWrap')?.classList.remove('open');$('#ottMenuWrap')?.classList.remove('open');$('#lockMenuWrap')?.classList.remove('open');$('#dataMenuWrap')?.classList.remove('open');$('#bdMenuWrap')?.classList.remove('open');
+    $('#kpiMenuWrap')?.classList.remove('open');$('#ottMenuWrap')?.classList.remove('open');$('#lockMenuWrap')?.classList.remove('open');$('#dataMenuWrap')?.classList.remove('open');$('#bdMenuWrap')?.classList.remove('open');$('#salesMenuWrap')?.classList.remove('open');
     render()
   });
   const kpiWrap=$('#kpiMenuWrap'),kpiBtn=$('#kpiBoardBtn'),
         ottWrap=$('#ottMenuWrap'),ottBtn=$('#ottBoardBtn'),
         lockWrap=$('#lockMenuWrap'),lockBtn=$('#lockDetailsBtn'),
-        dataWrap=$('#dataMenuWrap'),dataBtn=$('#dataManagementBtn'),bdWrap=$('#bdMenuWrap'),bdBtn=$('#bdMenuBtn');
-  const closeOthers=keep=>[kpiWrap,ottWrap,lockWrap,dataWrap,bdWrap].forEach(w=>{if(w&&w!==keep)w.classList.remove('open')});
+        dataWrap=$('#dataMenuWrap'),dataBtn=$('#dataManagementBtn'),bdWrap=$('#bdMenuWrap'),bdBtn=$('#bdMenuBtn'),salesWrap=$('#salesMenuWrap'),salesBtn=$('#salesMenuBtn');
+  const closeOthers=keep=>[kpiWrap,ottWrap,lockWrap,dataWrap,bdWrap,salesWrap].forEach(w=>{if(w&&w!==keep)w.classList.remove('open')});
   if(kpiBtn)kpiBtn.onclick=e=>{e.stopPropagation();kpiWrap?.classList.toggle('open');closeOthers(kpiWrap)};
   if(ottBtn)ottBtn.onclick=e=>{e.stopPropagation();ottWrap?.classList.toggle('open');closeOthers(ottWrap)};
   if(lockBtn)lockBtn.onclick=e=>{e.stopPropagation();lockWrap?.classList.toggle('open');closeOthers(lockWrap)};
   if(bdBtn)bdBtn.onclick=e=>{e.stopPropagation();bdWrap?.classList.toggle('open');closeOthers(bdWrap)};
+  if(salesBtn)salesBtn.onclick=e=>{e.stopPropagation();salesWrap?.classList.toggle('open');closeOthers(salesWrap)};
   if(dataBtn)dataBtn.onclick=e=>{e.stopPropagation();dataWrap?.classList.toggle('open');closeOthers(dataWrap)};
-  [kpiWrap,ottWrap,lockWrap,dataWrap,bdWrap].forEach(w=>w?.addEventListener('mouseleave',()=>w.classList.remove('open')));
+  [kpiWrap,ottWrap,lockWrap,dataWrap,bdWrap,salesWrap].forEach(w=>w?.addEventListener('mouseleave',()=>w.classList.remove('open')));
   document.addEventListener('click',e=>{
-    [kpiWrap,ottWrap,lockWrap,dataWrap,bdWrap].forEach(w=>{if(w&&!w.contains(e.target))w.classList.remove('open')});
+    [kpiWrap,ottWrap,lockWrap,dataWrap,bdWrap,salesWrap].forEach(w=>{if(w&&!w.contains(e.target))w.classList.remove('open')});
     closeOpenFilterPickers(e)
   });
   bindKpiMultiFilters();
