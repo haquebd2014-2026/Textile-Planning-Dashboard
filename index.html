@@ -7735,7 +7735,7 @@ function lpdDetailTable(rows,limit=600){
 function lpdFilterPanel(mode='board'){
   lpdEnsureFilters();const all=lpdEvents(),f=state.lockDetailFilters,eventMode=mode==='event',
         title=eventMode?'Event Detail':'Lock Plan Details Board',
-        actions=eventMode?`<button class="btn" id="lpdExportBtn" type="button">Export CSV</button>`
+        actions=eventMode?`<button class="btn" id="lpdExportBtn" type="button">Export CSV</button><button class="btn primary" id="lpdDetailsExportBtn" type="button" title="Download Details popup records for all filtered bookings">Details CSV</button>`
           :`<button class="btn" id="lpdExportBtn" type="button">Export CSV</button><button class="btn primary" id="lpdManagementBtn" type="button">▣ Management View</button>`;
 
   const monthOpts=lpdMonthOptions(all);lpdPrune('month',monthOpts);
@@ -7793,6 +7793,7 @@ function lpdBindFilters(mode='board'){
   if($('#lpdResetBtn'))$('#lpdResetBtn').onclick=()=>{state.lockDetailFilters=lpdDefaultFilters();render()};
   if($('#lpdFilterToggle'))$('#lpdFilterToggle').onclick=()=>toggleFilterVisibility('lock');
   if($('#lpdExportBtn'))$('#lpdExportBtn').onclick=()=>exportLockPlanDetailsCSV(mode);
+  if(mode==='event'&&$('#lpdDetailsExportBtn'))$('#lpdDetailsExportBtn').onclick=exportLockPlanPopupDetailsCSV;
   if(mode==='board'&&$('#lpdManagementBtn'))$('#lpdManagementBtn').onclick=openLockPlanDetailsSnapshot
 }
 function renderLockPlanDetailsBoard(){
@@ -8024,6 +8025,56 @@ function exportLockPlanDetailsCSV(mode=(state.tab==='lock_event'?'event':'board'
   }});
   const ws=XLSX.utils.json_to_sheet(out),csv=XLSX.utils.sheet_to_csv(ws),a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`Lock_Plan_${mode==='event'?'Event_Detail':'Details_Board'}_${new Date().toISOString().slice(0,10)}.csv`;a.click();URL.revokeObjectURL(a.href)
+}
+// V93: export the booking-level Details popup data without duplicating START/END events.
+function buildLockPlanPopupDetailsCSVRows(events){
+  const cols=PMC_URGENT_REQUIRED.filter(c=>c!=='Booking No.');
+  const headers=['EVENT','Booking No.','FLOOR','Buyer','LOCK PLAN',...cols];
+  const groups=new Map(),detailIndex=new Map();
+  // Same source and exact booking-key matching as pmcUrgentRowsForBooking().
+  for(const row of pmcUrgentRows()){
+    const key=ottBookingKey(row['Booking No.']);if(!key)continue;
+    if(!detailIndex.has(key))detailIndex.set(key,[]);
+    detailIndex.get(key).push(row);
+  }
+  const sorted=events.slice().sort((a,b)=>(a.LockPlan||'9999').localeCompare(b.LockPlan||'9999')||String(a.BookingNo).localeCompare(String(b.BookingNo),undefined,{numeric:true}));
+  for(const row of sorted){
+    const booking=String(row.BookingNo??'').trim();if(!booking)continue;
+    const key=ottBookingKey(booking)||booking.toUpperCase();
+    if(!groups.has(key))groups.set(key,{booking,key:ottBookingKey(booking),events:new Set(),latest:null,end:null});
+    const group=groups.get(key),event=String(row.Event??'').trim().toUpperCase();
+    group.events.add(event);
+    // Prefer the latest dated row within the same event; retain source order for ties.
+    const newer=(prior)=>!prior||(row.LockPlan||'')>(prior.LockPlan||'');
+    if(newer(group.latest))group.latest=row;
+    if(event==='END'&&newer(group.end))group.end=row;
+  }
+  const values=[];
+  for(const group of groups.values()){
+    const details=group.key?(detailIndex.get(group.key)||[]):[];
+    if(!details.length){
+      // A booking with no popup records must appear once, with all other cells blank.
+      const row=Array(headers.length).fill('');row[1]=group.booking;values.push(row);continue;
+    }
+    const both=group.events.has('START')&&group.events.has('END');
+    const representative=both?group.end:group.latest;
+    const prefix=[both?'Start&End':representative.Event,group.booking,representative.Floor??'',representative.Buyer??'',representative.LockPlan||representative.LockPlanRaw||''];
+    for(const detail of details)values.push([...prefix,...cols.map(c=>detail[c]??'')]);
+  }
+  return{headers,values};
+}
+function exportLockPlanPopupDetailsCSV(){
+  if(state.tab!=='lock_event'||!canAccess('lock_event'))return;
+  // Export ALL filtered rows, not merely the visible 600-row table or meeting selection.
+  const {headers,values}=buildLockPlanPopupDetailsCSVRows(lpdFilteredRows('event'));
+  if(!values.length){alert('No bookings match the current filters.');return;}
+  // Keep underlying numeric precision and ISO dates. Protect text from CSV formula execution.
+  const safe=v=>typeof v==='string'&&/^[\t\r\n ]*[=+\-@]/.test(v)?"'"+v:v;
+  const cell=v=>'"'+String(safe(v)??'').replaceAll('"','""')+'"';
+  const csv=[headers,...values].map(row=>row.map(cell).join(',')).join('\r\n'),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+  a.download=`Lock_Plan_Booking_Details_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 function lockPlanManagementHeader(rows){
   const dates=rows.map(r=>r.LockPlan).filter(Boolean).sort(),from=dates[0]||'—',to=dates.slice(-1)[0]||'—';
