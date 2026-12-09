@@ -3734,6 +3734,30 @@ html.tpp-scroll-lock #app main.page.tpp-instant,#tpp-root.tpp-instant .tpp-panel
 @media(max-width:1250px){.v91-sales-cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:640px){.v91-sales-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+<style id="v94-refinements">
+/* Compact summary strip on Event Detail only. */
+.lock-event-only .lpd-meeting-tools{gap:5px;padding:5px 6px}
+.lock-event-only .lpd-meeting-tools #lpdSelectedCount{margin-right:0;white-space:nowrap}
+.v94-lpd-summary{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px;flex:1 1 710px;min-width:0;align-items:stretch}
+.v94-lpd-total{min-width:0;border:1px solid var(--line);border-top:2px solid #8aaea1;background:var(--card);border-radius:4px;text-align:center;padding:3px 2px;line-height:1.15;white-space:nowrap;overflow:hidden}
+.v94-lpd-total span{display:block;font-size:8px;font-weight:700;color:var(--muted);margin-bottom:3px}
+.v94-lpd-total b{display:block;font-size:11px;font-weight:800;color:#075d45;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+.v94-lpd-total:last-child{border-top-color:#c59a36;background:#f7f3e5}
+body.dark-mode .v94-lpd-total b{color:#dcefe7}
+body.dark-mode .v94-lpd-total:last-child{background:#39341c}
+@media(max-width:1100px){.v94-lpd-summary{order:1;flex-basis:100%;grid-template-columns:repeat(11,minmax(0,1fr))}}
+@media(max-width:950px){.v94-lpd-summary{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:700px){.v94-lpd-summary{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* Daily Summary: five main cards, six secondary cards; cloned by Management View. */
+.daily-summary-management .daily-summary-top{grid-template-columns:repeat(5,minmax(0,1fr))}
+.daily-summary-management .daily-current-strip{grid-template-columns:repeat(6,minmax(0,1fr))}
+.daily-summary-table tr.v94-all-dyeing td{background:#e1f2eb!important;font-weight:800!important;border-top:1px solid #a5cdbc;border-bottom:1px solid #a5cdbc}
+body.dark-mode .daily-summary-table tr.v94-all-dyeing td{background:#233e35!important;border-color:#3f695a}
+@media(max-width:1100px){.daily-summary-management .daily-summary-top{grid-template-columns:repeat(3,minmax(0,1fr))}.daily-summary-management .daily-current-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.daily-summary-management .daily-summary-top,.daily-summary-management .daily-current-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.daily-snapshot-compact .daily-summary-management .daily-summary-top{grid-template-columns:repeat(5,minmax(0,1fr))}
+.daily-snapshot-compact .daily-summary-management .daily-current-strip{grid-template-columns:repeat(6,minmax(0,1fr))}
+</style>
 </head><body><div id="app" class="hidden"><div class="app-sticky-header"><div class="top-accent"></div><header class="header"><div class="header-left"><div class="brand-mark">TP</div><div><div class="brand-title">Textile Planning Dashboard</div><div class="brand-sub">Planning, Monitoring & Control</div></div></div><div class="header-actions"><div class="utility-tools"><button class="tool-btn stopwatch-btn" id="stopwatchBtn" title="Click to start/pause • Double-click to reset">⏱ <span id="stopwatchText">00:00</span></button><button class="tool-btn" id="fullscreenBtn" title="Enter full screen">⛶ Full</button><button class="tool-btn" id="tpp-start" type="button" hidden title="Present this live dashboard">▶ Present</button><button class="tool-btn" id="themeBtn" title="Switch dark/light mode">☾ Dark</button></div><span class="greeting" id="greeting">Good morning</span><button class="btn" id="exportBtn">Export CSV</button><button class="btn" id="signOutBtn">Sign out</button><button class="btn primary" id="refreshBtn">Refresh</button></div></header><nav class="nav">
   <button data-tab="daily_summary" class="main-nav-btn">Daily Summary</button>
   <div class="kpi-menu-wrap" id="kpiMenuWrap" data-days-menu-key="kpi">
@@ -3953,6 +3977,7 @@ const DAILY_SUMMARY_TARGETS=[
   {key:'yd',label:'YD - Inhouse',daily:140/28,basis:'production',value:r=>safeNum(r['YD'])}
 ];
 const DAILY_SUMMARY_TOP=[
+  {key:'delivery',label:'FABRIC DELIVERY',target:1500/26,value:r=>safeNum(r['Fabric Delivery'])},
   {key:'receive',label:'FFS RECEIVE',target:1456/28,value:r=>safeNum(r['Finish Store Received'])},
   {key:'dyeing',label:'IN HOUSE DYEING',target:1302/28,value:r=>safeNum(r['Dyeing Production'])},
   {key:'pluvia',label:'PLUVIA',target:257/28,value:r=>safeNum(r['Pluvia'])},
@@ -6931,11 +6956,26 @@ function dailyReportDateLabel(){
 }
 
 
+// V94: derived dyeing total. Keep the three existing target/day rules independent.
+function dailySummaryReportItems(){
+  const items=DAILY_SUMMARY_TARGETS.map(dailyMetricSummary);
+  const parts=['efl','ekl','pluvia'].map(k=>items.find(x=>x.key===k));
+  const total=k=>parts.reduce((a,x)=>a+x[k],0);
+  const rate=k=>parts.every(x=>x[k]===null)?null:parts.reduce((a,x)=>a+(Number.isFinite(x[k])?x[k]:0),0);
+  const shared=k=>parts.every(x=>x[k]===parts[0][k])?parts[0][k]:null;
+  const achieved=total('achieved'),tillTarget=total('tillTarget');
+  const aggregate={key:'allDyeing',label:'All Dyeing (EFL+EKL+Ext+Pluvia)',monthlyTarget:total('monthlyTarget'),
+    achieved,tillTarget,tillAvg:rate('tillAvg'),selected:total('selected'),deficit:tillTarget-achieved,
+    nowRequired:rate('nowRequired'),basis:shared('basis'),daysGone:shared('daysGone'),
+    ...dailyAchievementStatus(achieved,tillTarget,dailyRowsThroughReport().length)};
+  items.splice(items.findIndex(x=>x.key==='pluvia')+1,0,aggregate);
+  return items
+}
 function dailySummaryTable(){
-  const items=DAILY_SUMMARY_TARGETS.map(dailyMetricSummary),reportLabel=dailyReportDateLabel();
+  const items=dailySummaryReportItems(),reportLabel=dailyReportDateLabel();
   return`<div class="daily-table-card"><div class="table-wrap"><table class="daily-summary-table"><thead><tr>
       <th>Topics</th><th>Target<br>[Ton]</th><th>MTD Achieved<br>[Ton]</th><th>MTD Avg<br>[Ton]</th><th>${esc(reportLabel)}<br>[Ton]</th><th>Plan-to-Date Gap<br>[Ton]</th><th>Now Avg.<br>Required</th><th>Status<br>Achieved %</th>
-    </tr></thead><tbody>${items.map(x=>`<tr>
+    </tr></thead><tbody>${items.map(x=>`<tr${x.key==='allDyeing'?' class="v94-all-dyeing"':''}>
       <td>${esc(x.label)}</td><td>${fmt1(x.monthlyTarget)}</td><td>${fmt1(x.achieved)}</td><td>${fmt1(x.tillAvg)}</td><td class="${x.selected===0?'negative':''}">${fmt1(x.selected)}</td>
       <td class="${x.deficit>0?'negative':'positive'}">${x.deficit>0?fmt1(x.deficit):`+${fmt1(Math.abs(x.deficit))}`}</td><td>${fmt1(x.nowRequired)}</td>
       <td class="status-cell" title="Till-date achieved ${fmt1(x.achieved)} T / till-date target ${fmt1(x.tillTarget)} T"><span class="daily-badge ${x.status}">${dailyStatusLabel(x.status)}</span><span class="daily-achievement-pct">${dailyAchievementText(x.pace)}</span></td>
@@ -7057,10 +7097,10 @@ function renderDailySummary(){
         metricByKey=Object.fromEntries(DAILY_SUMMARY_TARGETS.map(m=>[m.key,dailyMetricSummary(m)]));
   const topHtml=top.map(dailyStatusCard).join('');
   const mini=[
-    dailyMiniCard('Fabric Delivery',`${fmt1(dayVal('Fabric Delivery'))} T`,metricByKey.delivery),
     dailyMiniCard('Weight Sheet Release',`${fmt1(dayVal('Weight Sheet Release'))} T`,metricByKey.weight),
     dailyMiniCard('Handedover to QAD',`${fmt1(dayVal('Handedover to QAD'))} T`,metricByKey.handover),
     dailyMiniCard('Dyeing EFL',`${fmt1(dayVal('EFL'))} T`,metricByKey.efl),
+    dailyMiniCard('Dyeing EKL+Ext',`${fmt1(eklExt)} T`,metricByKey.ekl),
     dailyMiniCard('Outside Dyeing',`${fmt1(dayVal('Sub-Dyeing'))} T`,metricByKey.outsideDye),
     dailyMiniCard('YD In-house',`${fmt1(dayVal('YD'))} T`,metricByKey.yd)
   ].join('');
@@ -7075,7 +7115,7 @@ function renderDailySummary(){
 }
 
 function exportDailySummaryCSV(){
-  const items=DAILY_SUMMARY_TARGETS.map(dailyMetricSummary);
+  const items=dailySummaryReportItems();
   const out=items.map(x=>({
     Topic:x.label,'Month Days Considered':x.basis,'Working Days Gone':x.daysGone,'Target Ton':Number(x.monthlyTarget.toFixed(2)),
     'MTD Achieved Ton':Number(x.achieved.toFixed(2)),'MTD Avg Ton':x.tillAvg===null?'':Number(x.tillAvg.toFixed(2)),
@@ -7698,6 +7738,26 @@ function lpdRateLineCountChart(id,data){
 }
 
 
+// V94: all filtered booking quantities (not only visible/checked event rows).
+function lpdFilteredBookingSummary(rows){
+  const byBooking=new Map();
+  for(const r of rows){
+    const key=ottBookingKey(r.BookingNo);if(!key)continue;
+    const prior=byBooking.get(key),end=r.Event==='END';
+    if(!prior||(end&&prior.Event!=='END')||(end===(prior.Event==='END')&&(r.LockPlan||'')>(prior.LockPlan||'')))byBooking.set(key,r);
+  }
+  const fields=[['Booking','BookingQty'],['Delivery','DeliveryQty'],['Del. Bal','DeliveryBal'],['RFD','RFD'],['NRFD','NRFD'],['WIP','WIP'],['Knit ok','KnitOk'],['Knit Bal','KnitBal'],['Dye Ok','DyeOk'],['Dye Bal','DyeBal']];
+  const totals=fields.map(([label,key])=>{
+    let sum=0,n=0;
+    for(const r of byBooking.values()){const v=safeNum(r[key]);if(Number.isFinite(v)){sum+=v;n++}}
+    return{label,value:n?sum:null}
+  });
+  totals.push({label:'No. of Booking',value:byBooking.size});return totals
+}
+function lpdFilteredSummaryHTML(rows){
+  const items=lpdFilteredBookingSummary(rows);
+  return `<div class="v94-lpd-summary" role="group" aria-label="Totals for all filtered unique bookings" title="Filtered totals, once per booking; START and END are not double-counted. Quantities use source units.">${items.map(x=>`<div class="v94-lpd-total" title="${esc(x.label)}: ${esc(lpdQty(x.value))}"><span>${esc(x.label)}</span><b>${esc(lpdQty(x.value))}</b></div>`).join('')}</div>`
+}
 function lpdDetailTable(rows,limit=600){
   const sorted=rows.slice().sort((a,b)=>(a.LockPlan||'9999').localeCompare(b.LockPlan||'9999')||a.BookingNo.localeCompare(b.BookingNo,undefined,{numeric:true})).slice(0,limit);
   state.lpdPopupRows=sorted;
@@ -7720,6 +7780,7 @@ function lpdDetailTable(rows,limit=600){
   return`<div class="lpd-meeting-tools">
       <label><input type="checkbox" id="lpdSelectAllRows"> Select visible</label>
       <span id="lpdSelectedCount">0 selected</span>
+      ${lpdFilteredSummaryHTML(rows)}
       <button class="btn" id="lpdFocusSelected" type="button">Highlight Selected</button>
       <button class="btn primary" id="lpdZoomSelected" type="button">⛶ Meeting Zoom</button>
       <button class="btn" id="lpdClearSelected" type="button">Clear</button>
@@ -7740,25 +7801,24 @@ function lpdFilterPanel(mode='board'){
 
   const monthOpts=lpdMonthOptions(all);lpdPrune('month',monthOpts);
   let stage=lpdDateContextRows(all);
-  const eventOpts=lpdOptions(stage,'Event');lpdPrune('event',eventOpts);stage=stage.filter(r=>lpdMatch(r.Event,f.event));
-  const floorOpts=lpdOptions(stage,'Floor');lpdPrune('floor',floorOpts);stage=stage.filter(r=>lpdMatch(r.Floor,f.floor));
-  const pmcOpts=lpdOptions(stage,'PMC');lpdPrune('pmc',pmcOpts);stage=stage.filter(r=>lpdMatch(r.PMC,f.pmc));
-  const buyerOpts=lpdOptions(stage,'Buyer');lpdPrune('buyer',buyerOpts);stage=stage.filter(r=>lpdMatch(r.Buyer,f.buyer));
-  const otdOpts=lpdClassOptions(stage);lpdPrune('otd',otdOpts);stage=stage.filter(r=>lpdMatch(lpdClassifyOTD(r),f.otd));
-
-  let actualOpts=[];
-  if(eventMode){
-    actualOpts=['Close','Pending'].filter(v=>stage.some(r=>lpdActualState(r)===v));
-    lpdPrune('actual',actualOpts);
-    stage=stage.filter(r=>lpdMatch(lpdActualState(r),f.actual))
-  }
-
-  const reasonOpts=lpdOptions(stage,'DetailReason');lpdPrune('reason',reasonOpts);stage=stage.filter(r=>lpdMatch(r.DetailReason,f.reason));
-  const respOpts=lpdOptions(stage,'Responsible');lpdPrune('responsible',respOpts);stage=stage.filter(r=>lpdMatch(r.Responsible,f.responsible));
-  const weekOpts=lpdOptions(stage,'Week');lpdPrune('week',weekOpts);stage=stage.filter(r=>lpdMatch(r.Week,f.week));
-  const statusOpts=lpdOptions(stage,'Status');lpdPrune('status',statusOpts);stage=stage.filter(r=>lpdMatch(r.Status,f.status));
-  const bookingOpts=eventMode?lpdOptions(stage,'BookingNo'):[];
-  if(eventMode)lpdPrune('booking',bookingOpts);
+  const specs={
+    event:['lpdEvent','EVENT',r=>r.Event,'Event'],floor:['lpdFloor','FLOOR',r=>r.Floor,'Floor'],
+    pmc:['lpdPMC','PMC',r=>r.PMC,'PMC'],buyer:['lpdBuyer','Buyer',r=>r.Buyer,'Buyer'],
+    otd:['lpdOTD','OTD',lpdClassifyOTD,null],actual:['lpdActual','ACTUAL',lpdActualState,null],
+    reason:['lpdReason','DETAIL REASON',r=>r.DetailReason,'DetailReason',true],
+    responsible:['lpdResponsible','RESPONSIBLE',r=>r.Responsible,'Responsible'],
+    week:['lpdWeek','Week',r=>r.Week,'Week'],status:['lpdStatus','Status',r=>r.Status,'Status'],
+    booking:['lpdBooking','Booking No.',r=>r.BookingNo,'BookingNo',true]
+  };
+  const sequence=eventMode?['actual','otd','floor','pmc','buyer','event','week','status','responsible','reason','booking']:
+    ['event','floor','pmc','buyer','otd','reason','responsible','week','status'];
+  const pickers=sequence.map(key=>{
+    const [id,label,get,field,wide]=specs[key];
+    const opts=key==='actual'?['Close','Pending'].filter(v=>stage.some(r=>get(r)===v)):
+      key==='otd'?lpdClassOptions(stage):lpdOptions(stage,field);
+    lpdPrune(key,opts);stage=stage.filter(r=>lpdMatch(get(r),f[key]));
+    return lpdPickerHTML(id,label,opts,f[key],wide)
+  }).join('');
 
   return`<div class="lock-detail-filter">
     <div class="lock-detail-head"><div><h2>${esc(title)}</h2><div class="meta">${all.length.toLocaleString()} Start/End event rows • ${new Set(all.map(r=>r.BookingNo)).size.toLocaleString()} unique bookings • Source upload is managed from Data Management</div></div>
@@ -7767,20 +7827,10 @@ function lpdFilterPanel(mode='board'){
       ${lpdPickerHTML('lpdMonth','Month',monthOpts,f.month,false,lpdMonthLabel)}
       <div class="filter-group"><span class="mini-label">LOCK PLAN — FROM</span><input id="lpdLockFrom" type="date" value="${esc(f.lockPlanFrom||'')}"></div>
       <div class="filter-group"><span class="mini-label">LOCK PLAN — TO</span><input id="lpdLockTo" type="date" value="${esc(f.lockPlanTo||'')}"></div>
-      ${lpdPickerHTML('lpdEvent','EVENT',eventOpts,f.event)}
-      ${lpdPickerHTML('lpdFloor','FLOOR',floorOpts,f.floor)}
-      ${lpdPickerHTML('lpdPMC','PMC',pmcOpts,f.pmc)}
-      ${lpdPickerHTML('lpdBuyer','Buyer',buyerOpts,f.buyer)}
-      ${lpdPickerHTML('lpdOTD','OTD',otdOpts,f.otd)}
-      ${eventMode?lpdPickerHTML('lpdActual','ACTUAL',actualOpts,f.actual):''}
-      ${lpdPickerHTML('lpdReason','DETAIL REASON',reasonOpts,f.reason,true)}
-      ${lpdPickerHTML('lpdResponsible','RESPONSIBLE',respOpts,f.responsible)}
-      ${lpdPickerHTML('lpdWeek','Week',weekOpts,f.week)}
-      ${lpdPickerHTML('lpdStatus','Status',statusOpts,f.status)}
-      ${eventMode?lpdPickerHTML('lpdBooking','Booking No.',bookingOpts,f.booking,true):''}
+      ${pickers}
       <div class="filter-group filter-controls-group"><span class="mini-label">FILTERS</span><div class="filter-control-buttons"><button class="btn" id="lpdResetBtn" type="button">Reset all</button><button class="btn filter-toggle-btn" id="lpdFilterToggle" type="button">Hide Filters</button></div></div>
     </div>
-    <div class="lock-filter-note"><b>Filter sequence:</b> Month → Lock Plan Date Range → remaining criteria${eventMode?' → Booking No. last':''}. Every later filter only shows values still valid after the filters before it.</div>
+    <div class="lock-filter-note"><b>Filter sequence:</b> Month → Lock Plan Date Range → ${eventMode?'Actual → OTD → Floor → PMC → Buyer → Event → Week → Status → Responsible → Detail Reason → Booking No.':'remaining criteria'}. Every later filter only shows values still valid after the filters before it.</div>
   </div>`
 }
 
