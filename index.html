@@ -4058,7 +4058,8 @@ const CONVERTER_PERMISSION_KEYS=[
   'converter_upload_07','converter_download_07',
   'converter_upload_08','converter_download_08',
   'converter_upload_10','converter_download_10',
-  'converter_close_upload_01','converter_close_upload_02','converter_close_upload_03','converter_close_download'
+  'converter_close_upload_01','converter_close_upload_02','converter_close_upload_03','converter_close_download',
+  'converter_load_upload_01','converter_load_upload_02','converter_load_download'
 ];
 const DEFAULT_PERMISSIONS={
   sales_dashboard:false,sales_orders:false,upload_sales_update:false,
@@ -4074,6 +4075,7 @@ const DEFAULT_PERMISSIONS={
   converter_upload_08:false,converter_download_08:false,
   converter_upload_10:false,converter_download_10:false,
   converter_close_upload_01:false,converter_close_upload_02:false,converter_close_upload_03:false,converter_close_download:false,
+  converter_load_upload_01:false,converter_load_upload_02:false,converter_load_download:false,
   users:false
 };
 const state={
@@ -6443,6 +6445,11 @@ const USER_PERMISSION_GROUPS=[
     ['converter_close_upload_02','Close Order · Upload 02 — T&A','Allow T&A source file'],
     ['converter_close_upload_03','Close Order · Upload 03 — FFS Delivery','Allow FFS delivery source file'],
     ['converter_close_download','Close Order · Download output','Allow XLSB and XLSX output']
+  ]},
+  {key:'converter_load',title:'Converter Studio — Delivery Load',icon:'DL',desc:'Requires Converter Studio Access. Two independent upload permissions and output permission.',items:[
+    ['converter_load_upload_01','Delivery Load · Upload 01 — Fabric Delivery Plan','Allow Fabric Delivery Plan source'],
+    ['converter_load_upload_02','Delivery Load · Upload 02 — Lock Plan Details','Allow Lock Plan source'],
+    ['converter_load_download','Delivery Load · Download output','Allow XLSX and XLSB output']
   ]}
 ];
 const USER_PERMISSION_PRESETS={
@@ -8997,7 +9004,8 @@ const CONVERTER_TOOLS=[
     description:'Join PMC, T&A and FFS files into the Order Closure Updates source workbook.',
     src:'converter_studio.html?tool=close_order',
     badge:'3 FILES'
-  }
+  },
+  {id:'delivery_load',label:'Delivery Load',short:'Delivery Load Converter',description:'Combine Urgent Fabric Delivery Plan bookings with locked or T&A delivery dates.',src:'converter_studio.html?tool=delivery_load',badge:'2 FILES'}
 ];
 
 
@@ -9058,7 +9066,7 @@ function renderConverterStudio(){
         <div class="converter-workspace-head">
           <div><span>${esc(tool.short||tool.label)}</span><b>${esc(tool.label)}</b></div>
           <div class="converter-session-pills">
-            ${tool.id==='close_order'?'<span>3-source consolidation</span>':'<span>⚡ Quick Upload</span>'}<span>◫ Web Worker</span><span>⬇ Binary .XLSB</span><span>⊘ No Persistence</span><span>🔐 Permission Controlled</span>
+            ${tool.id==='close_order'?'<span>3-source consolidation</span>':tool.id==='delivery_load'?'<span>2-source consolidation</span>':'<span>⚡ Quick Upload</span>'}<span>◫ Web Worker</span><span>⬇ Binary .XLSB</span><span>⊘ No Persistence</span><span>🔐 Permission Controlled</span>
           </div>
         </div>
         <iframe id="converterFrame"
