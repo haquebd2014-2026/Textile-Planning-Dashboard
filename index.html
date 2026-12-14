@@ -3786,6 +3786,10 @@ body.dark-mode #v99SalesTableWrap tbody td.booking-no{color:#c7e8da}
 @media(max-width:900px){.v90-sales-page .v99-sales-summary{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:600px){.v90-sales-page .v99-sales-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
+
+<style>/* V102 scoped Load design */
+.v102-load-chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}.v102-load-chart-grid .panel:fullscreen .chart-wrap{height:calc(100vh - 105px)!important}.v102-load-chart-grid .panel{margin:0;min-width:0;grid-column:auto}.v102-load-chart-grid .chart-wrap img{width:100%;height:100%;object-fit:contain}.v102-load-cards{grid-template-columns:repeat(5,minmax(0,1fr))}.v102-load-reconcile{padding:7px 10px;font-size:12px;border:1px solid var(--border,#d9e5df);border-radius:6px;margin:7px 0;color:inherit}.v102-load-slicer{display:flex;align-items:end;gap:12px;margin:8px 0}.v102-load-slicer .filter-group{min-width:210px}.v102-load-table{max-height:650px;overflow:auto}.v102-load-table table{font-size:11px;white-space:nowrap;width:100%}.v102-load-table th,.v102-load-table td{text-align:center;padding:7px 8px}.v102-load-table thead th{position:static}.v102-load-table thead{position:sticky;top:0;z-index:2;background:#e8f1ec}.v102-load-table tfoot{position:sticky;bottom:0;background:#e8f1ec;z-index:1}.v102-load-table .v102-locked{background:#dbe8f4;color:#25496c}.v102-load-table .v102-ta{background:#dceee6;color:#21604c}body.dark-mode .v102-load-table thead,body.dark-mode .v102-load-table tfoot{background:#203c33}body.dark-mode .v102-load-table .v102-locked{background:#294760;color:#d8e9fa}body.dark-mode .v102-load-table .v102-ta{background:#285447;color:#def2e8}@media(max-width:900px){.v102-load-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.v102-load-chart-grid{grid-template-columns:1fr}}
+</style>
 </head><body><div id="app" class="hidden"><div class="app-sticky-header"><div class="top-accent"></div><header class="header"><div class="header-left"><div class="brand-mark">TP</div><div><div class="brand-title">Textile Planning Dashboard</div><div class="brand-sub">Planning, Monitoring & Control</div></div></div><div class="header-actions"><div class="utility-tools"><button class="tool-btn stopwatch-btn" id="stopwatchBtn" title="Click to start/pause • Double-click to reset">⏱ <span id="stopwatchText">00:00</span></button><button class="tool-btn" id="fullscreenBtn" title="Enter full screen">⛶ Full</button><button class="tool-btn" id="tpp-start" type="button" hidden title="Present this live dashboard">▶ Present</button><button class="tool-btn" id="themeBtn" title="Switch dark/light mode">☾ Dark</button></div><span class="greeting" id="greeting">Good morning</span><button class="btn" id="exportBtn">Export CSV</button><button class="btn" id="signOutBtn">Sign out</button><button class="btn primary" id="refreshBtn">Refresh</button></div></header><nav class="nav">
   <button data-tab="daily_summary" class="main-nav-btn">Daily Summary</button>
   <div class="kpi-menu-wrap" id="kpiMenuWrap" data-days-menu-key="kpi">
@@ -3821,6 +3825,7 @@ body.dark-mode #v99SalesTableWrap tbody td.booking-no{color:#c7e8da}
     </div>
   </div>
   <div class="lock-menu-wrap hidden" id="salesMenuWrap"><button class="lock-menu-toggle" id="salesMenuBtn" type="button">Sales Update <span class="lock-menu-arrow">⌄</span></button><div class="lock-submenu"><button data-tab="sales_dashboard">Sales Dashboard</button><button data-tab="sales_orders">Order Wise Status</button></div></div>
+  <div class="lock-menu-wrap hidden" id="loadMenuWrap"><button class="lock-menu-toggle" id="loadMenuBtn" type="button">Load <span class="lock-menu-arrow">⌄</span></button><div class="lock-submenu"><button data-tab="load_delivery">Delivery</button></div></div>
   <div class="data-menu-wrap" id="dataMenuWrap" data-days-menu-key="data">
     <button class="data-menu-toggle" id="dataManagementBtn" type="button">Data Management <span class="data-menu-arrow">⌄</span></button>
     <div class="data-submenu" id="dataSubmenu">
@@ -4038,6 +4043,7 @@ const MENU_DEFS=[
   {key:'lock_event',label:'Event Detail'},
   {key:'sales_dashboard',label:'Sales Dashboard'},
   {key:'sales_orders',label:'Order Wise Status'},
+  {key:'load_delivery',label:'Load — Delivery'},
   {key:'daily_summary',label:'Daily Summary'},
   {key:'data',label:'Data Management'},
   {key:'days_setup',label:'Days Setup'},
@@ -4062,7 +4068,7 @@ const CONVERTER_PERMISSION_KEYS=[
   'converter_load_upload_01','converter_load_upload_02','converter_load_download'
 ];
 const DEFAULT_PERMISSIONS={
-  sales_dashboard:false,sales_orders:false,upload_sales_update:false,
+  sales_dashboard:false,sales_orders:false,upload_sales_update:false,load_delivery:false,
   overview:true,dyeing:true,knitting:true,finishing:true,delivery:true,yarn:true,chemical:true,etl:true,
   ott_yarn:true,ott_knitting:true,ott_dyeing:true,ott_delivery:true,ott_lock:true,ott_booking:true,ott_overall:true,
   lock_board:true,lock_event:true,daily_summary:true,data:false,days_setup:false,target_setup:false,converter:false,order_closure:false,upload_order_closure:false,breakdown_finishing:false,upload_breakdown_finishing:false,breakdown_dyeing:false,upload_breakdown_dyeing:false,
@@ -6329,6 +6335,7 @@ function applyMenuPermissions(){
   const oBoard=$('#ottMenuWrap');if(oBoard)oBoard.classList.toggle('hidden',!OTT_TABS.some(t=>p[t]===true));
   const lockWrap=$('#lockMenuWrap');if(lockWrap)lockWrap.classList.toggle('hidden',!(p.lock_board===true||p.lock_event===true));
   $('#salesMenuWrap')?.classList.toggle('hidden',!(p.sales_dashboard===true||p.sales_orders===true));
+  $('#loadMenuWrap')?.classList.toggle('hidden',p.load_delivery!==true);
   const dailyBtn=$('.nav>button[data-tab="daily_summary"]');if(dailyBtn)dailyBtn.classList.toggle('hidden',p.daily_summary!==true);
 
   const dataWrap=$('#dataMenuWrap');
@@ -6350,6 +6357,7 @@ function applyMenuPermissions(){
     else if(canAccess('lock_event'))state.tab='lock_event';
     else if(canAccess('sales_dashboard'))state.tab='sales_dashboard';
     else if(canAccess('sales_orders'))state.tab='sales_orders';
+    else if(canAccess('load_delivery'))state.tab='load_delivery';
     else if(canAccess('data'))state.tab='data';
     else if(canAccess('days_setup'))state.tab='days_setup';
     else if(canAccess('target_setup'))state.tab='target_setup';
@@ -6386,6 +6394,7 @@ const USER_PERMISSION_GROUPS=[
     ['lock_event','Event Detail','Event-level table with Booking No. filtering']
   ]},
   {key:'sales_access',title:'Sales Update',icon:'SALE',desc:'Daily sales snapshot and order-wise status',items:[['sales_dashboard','Sales Dashboard','View sales KPIs and charts'],['sales_orders','Order Wise Status','View order and colour details'],['upload_sales_update','Sales source access (legacy)','Legacy V89 source access; V90 publication is Admin-only without SQL']]},
+  {key:'load_access',title:'Load',icon:'LOAD',desc:'Delivery load planning dashboard',items:[['load_delivery','Delivery','View delivery load dashboard and export filtered orders']]},
   {key:'daily',title:'Daily Summary',icon:'DAY',desc:'Daily production snapshot and source upload',items:[
     ['daily_summary','Daily Summary Dashboard','Daily production scenario, trends and management view'],
     ['upload_daily_summary','Upload Daily Summary Data','Upload / replace Daily Report Data sheet']
@@ -9861,9 +9870,10 @@ function renderData(){
   const closureCards=[closureSource].filter(Boolean),loadedClosure=closureRows.length&&closureSource?1:0;
   const closureSection=section('dmClosureSection','ops','Order Closure Updates','Shared completion and delivery status workbook.',closureCards,`${loadedClosure}/${closureCards.length} loaded`);
   const salesCards=[v90sSourceCard()].filter(Boolean),salesLoaded=salesCards.length&&!!v90sSnapshot()?.rows?.length?1:0,salesSection=section('dmSalesSection','ops','Sales Update','Daily colour-wise sales snapshot and declared reporting date.',salesCards,`${salesLoaded}/${salesCards.length} loaded`);
-  const visibleTotal=kpiSources.length+ottSources.length+opsCards.length+closureCards.length+bdCards.length+salesCards.length;
-  const loadedTotal=loadedKpi+loadedOtt+loadedOps+loadedClosure+bdLoaded+salesLoaded;
-  const permissionsCount=DATA_UPLOAD_PERMISSION_KEYS.filter(k=>k==='upload_sales_update'?v90sCanPublish():uploadAllowed(k)).length;
+  const loadCards=[v102LoadSourceCard()].filter(Boolean),loadLoaded=loadCards.length&&!!v102LoadSnapshot()?.rows?.length?1:0,loadSection=section('dmLoadSection','ops','Load','Delivery Load converter output · Admin publication.',loadCards,`${loadLoaded}/${loadCards.length} loaded`);
+  const visibleTotal=kpiSources.length+ottSources.length+opsCards.length+closureCards.length+bdCards.length+salesCards.length+loadCards.length;
+  const loadedTotal=loadedKpi+loadedOtt+loadedOps+loadedClosure+bdLoaded+salesLoaded+loadLoaded;
+  const permissionsCount=DATA_UPLOAD_PERMISSION_KEYS.filter(k=>k==='upload_sales_update'?v90sCanPublish():uploadAllowed(k)).length+Number(v102LoadAdmin());
 
   $('#content').innerHTML=`<div class="dm-shell">
     <aside class="dm-sidebar">
@@ -9876,6 +9886,7 @@ function renderData(){
         ${bdCards.length?`<button class="dm-nav-btn" data-dm-target="dmBreakdownSection"><span>M/C Breakdown</span><b>${bdCards.length}</b></button>`:''}
         ${closureCards.length?`<button class="dm-nav-btn" data-dm-target="dmClosureSection"><span>Order Closure Updates</span><b>${closureCards.length}</b></button>`:''}
         ${salesCards.length?`<button class="dm-nav-btn" data-dm-target="dmSalesSection"><span>Sales Update</span><b>${salesCards.length}</b></button>`:''}
+        ${loadCards.length?`<button class="dm-nav-btn" data-dm-target="dmLoadSection"><span>Load</span><b>${loadCards.length}</b></button>`:''}
       </nav>
       <div class="dm-side-filter">
         <span>Source status</span>
@@ -9897,12 +9908,13 @@ function renderData(){
         </div>
       </div>
       ${!visibleTotal?'<div class="alert">No data source access has been assigned to this user.</div>':''}
-      ${kpiSection}${ottSection}${opsSection}${closureSection}${bdSection}${salesSection}
+      ${kpiSection}${ottSection}${opsSection}${closureSection}${bdSection}${salesSection}${loadSection}
     </main>
   </div>`;
 
   const bind=(id,key,fn)=>{if($('#'+id))$('#'+id).onclick=guardUpload(key,fn)};
   if($('#v90SalesUpload'))$('#v90SalesUpload').onclick=v90sPublish;
+  if($('#v102LoadUpload'))$('#v102LoadUpload').onclick=v102LoadPublish;
   bind('dyeingUploadBtn','upload_dyeing',handleDyeingUpload);
   bind('knittingUploadBtn','upload_knitting',handleKnittingUpload);
   bind('finishingUploadBtn','upload_finishing',handleFinishingUpload);
@@ -10094,6 +10106,24 @@ function v90sManagement(){const source=$('#v90SalesManagementArea'),modal=$('#ot
 function renderSalesUpdate(){metricCardSet([]);if(!canAccess(state.tab))return;const orders=state.tab==='sales_orders';$('#content').innerHTML=`<div class="lock-detail-page v90-sales-page ${orders?'lock-event-only':''}">${v90sFilterPanel(orders)}<div id="v90SalesBody"></div>${orders?lpdReasonPopupHTML()+pmcUrgentPopupHTML()+v90sColourModal()+v99sMeetingModalHTML():''}</div>`;v90sBindFilters(orders);const rows=v90sSelectedRows();if(!v90sSnapshot()?.rows?.length){$('#v90SalesBody').innerHTML='<div class="alert">No Sales Update data uploaded yet. Go to Data Management → Sales Update.</div>';return}if(!rows.length&&!orders){$('#v90SalesBody').innerHTML='<div class="alert">No records match the selected filters.</div>';return}if(orders){v90sOrders(rows);bindLpdReasonPopups();bindPmcUrgentPopups();const m=$('#v90SalesColourPopup');$('#v90SalesColourClose').onclick=()=>m.classList.add('hidden');m.onclick=e=>{if(e.target===m)m.classList.add('hidden')}}else v90sDashboard(rows)}
 
 
+/* V102 — Delivery Load: isolated source, calendar-day allocation and four-month horizon. */
+const V102_LOAD_HEADERS=['Booking','Floor','Buyer','PMC','Delivery Bal.','Delivery Start Date','Delivery End Date','Date Type'];
+const V102_LOAD_FILTERS=[['floor','Floor'],['buyer','Buyer'],['pmc','PMC'],['booking','Booking No.']];
+function v102LoadDay(v){if(typeof v==='number'&&Number.isFinite(v)&&v>=36526&&v<100000){return new Date((Math.floor(v)-25569)*86400000).toISOString().slice(0,10)}if(typeof v!=='string')return null;let s=v.trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(s)){const m=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);if(!m)return null;s=`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;}const d=new Date(s+'T00:00:00Z');return !isNaN(d)&&d.toISOString().slice(0,10)===s?s:null}
+function v102LoadParse(wb){const sheet=wb.Sheets.Data;if(!sheet)throw Error('Missing sheet: Data');const a=XLSX.utils.sheet_to_json(sheet,{header:1,defval:null,raw:true});const head=(a[0]||[]).map(v=>String(v??'').trim().toLowerCase()),idx=V102_LOAD_HEADERS.map(h=>head.indexOf(h.toLowerCase()));if(idx.some(i=>i<0))throw Error('Missing required column: '+V102_LOAD_HEADERS.filter((h,i)=>idx[i]<0).join(', '));const rows=[];for(let i=1;i<a.length;i++){const r=idx.map(j=>a[i][j]),booking=String(r[0]??'').trim();if(!booking){if(r.every(v=>v==null||String(v).trim()===''))continue;throw Error('Missing Booking at row '+(i+1))}const q=typeof r[4]==='number'?r[4]:Number(String(r[4]??'').replace(/,/g,''));if(r[4]==null||String(r[4]).trim()===''||!Number.isFinite(q))throw Error('Invalid Delivery Bal. at row '+(i+1));const t=String(r[7]??'').trim().toLowerCase();if(!['locked','lock','t&a'].includes(t))throw Error('Invalid Date Type at row '+(i+1));rows.push({booking,floor:String(r[1]??'').trim()||'(blank)',buyer:String(r[2]??'').trim()||'(blank)',pmc:String(r[3]??'').trim()||'(blank)',qty:q,start:v102LoadDay(r[5]),end:v102LoadDay(r[6]),type:t==='t&a'?'T&A':'Locked'})}if(!rows.length)throw Error('No Delivery Load rows found');return rows}
+function v102LoadMonths(till){const [y,m]=till.split('-').map(Number);return Array.from({length:4},(_,i)=>{const a=new Date(Date.UTC(y,m-1+i,1)),b=new Date(Date.UTC(y,m+i,0));return {key:a.toISOString().slice(0,7),label:a.toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'}),start:a.getTime()/86400000,end:b.getTime()/86400000}})}
+function v102LoadAllocate(r,till,months){const day=s=>Date.parse(s+'T00:00:00Z')/86400000;const values=[0,0,0,0];let diff=null,rate=null,later=0,unscheduled=0,issue='';if(!r.start||!r.end||r.start>r.end){unscheduled=r.qty;issue=!r.start||!r.end?'Missing / invalid date':'Start after End'}else{const today=day(till),start=Math.max(today,day(r.start)),end=Math.max(today,day(r.end));diff=end-start+1;rate=r.qty/diff;months.forEach((m,i)=>values[i]=Math.max(0,Math.min(end,m.end)-Math.max(start,m.start)+1)*rate);later=r.qty-values.reduce((a,b)=>a+b,0);if(Math.abs(later)<1e-8)later=0;if(r.end<till)issue='Overdue';}return {...r,diff,rate,values,later,unscheduled,issue}}
+function v102LoadTotals(rows){const out={qty:0,locked:[0,0,0,0],ta:[0,0,0,0],later:0,unscheduled:0,issues:0};for(const r of rows){out.qty+=r.qty;out.later+=r.later;out.unscheduled+=r.unscheduled;if(r.diff===null)out.issues++;const a=r.type==='Locked'?out.locked:out.ta;r.values.forEach((v,i)=>a[i]+=v)}return out}
+function v102LoadGroups(rows,key,indices){const map=new Map();for(const r of rows){if(!map.has(r[key]))map.set(r[key],{label:r[key],locked:0,ta:0});const g=map.get(r[key]);g[r.type==='Locked'?'locked':'ta']+=indices.reduce((s,i)=>s+r.values[i],0)}return [...map.values()].map(g=>({...g,total:g.locked+g.ta})).sort((a,b)=>b.total-a.total||a.label.localeCompare(b.label))}
+function v102LoadSnapshot(){return state.data?.deliveryLoad||null}
+function v102LoadAdmin(){return state.profile?.role==='admin'&&state.profile?.active!==false}
+function v102LoadSourceCard(){if(!v102LoadAdmin())return '';const s=v102LoadSnapshot();return `<article class="dm-source-card dm-ops" data-loaded="${s?.rows?.length?'1':'0'}" data-search="delivery load planning lock plan"><div class="dm-source-top"><div class="dm-source-icon">LOAD</div><div class="dm-source-name"><h4>Delivery Load</h4><span>Operational source · Data</span></div><span class="dm-health ${s?.rows?.length?'loaded':'missing'}"><i></i>${s?.rows?.length?'Loaded':'No data'}</span></div><div class="note">${esc(s?.file_name||'Delivery Load.xlsb')} · ${fmt(s?.rows?.length||0)} rows</div><div class="note">${s?.uploaded_at?esc(new Date(s.uploaded_at).toLocaleString()):'No upload yet'}</div><input id="v102LoadFile" type="file" accept=".xlsb,.xlsx,.xlsm,.xls"><button class="btn primary" id="v102LoadUpload" type="button">Upload / Replace</button><div class="note" id="v102LoadStatus" role="status">Admin-only publication. Run V102 source security SQL first. Data sheet; 8 required columns; maximum 30 MB.</div></article>`}
+async function v102LoadPublish(){if(!v102LoadAdmin())return;const status=$('#v102LoadStatus'),button=$('#v102LoadUpload'),file=$('#v102LoadFile')?.files?.[0];if(!file){status.textContent='Choose Delivery Load workbook.';return}if(file.size>30*1024*1024){status.textContent='File exceeds 30 MB.';return}button.disabled=true;try{status.textContent='Checking Delivery Load database protection…';const ready=await sb.rpc('v102_delivery_load_ready');if(ready.error||ready.data!==true)throw Error('Run v102_delivery_load_security.sql in Supabase before uploading this new source. No existing data has been changed.');status.textContent='Reading Delivery Load…';const rows=v102LoadParse(XLSX.read(await file.arrayBuffer(),{type:'array'}));if(!confirm(`Publish ${rows.length} source rows? This replaces only Delivery Load.`)){status.textContent='Cancelled. Existing data retained.';return}const now=new Date().toISOString(),snap={rows,file_name:file.name,uploaded_at:now};await saveDashboardSource('delivery_load',file.name,{deliveryLoad:snap},now);await loadData();if($('#v102LoadStatus'))$('#v102LoadStatus').textContent=`Published ${rows.length} source rows successfully.`}catch(e){status.textContent=uploadErrorMessage(e,'Delivery Load upload')}finally{button.disabled=false}}
+function v102LoadCsv(rows,months,till){const headers=['Till Date','Booking No.','FLOOR','Buyer','PMC','START Date','END Date','Date Type','Diff (days)','Req/Day (kg)','Del. Bal (kg)',...months.map(m=>'Locked '+m.label+' (kg)'),...months.map(m=>'T&A '+m.label+' (kg)'),'Beyond 4 months (kg)','Unscheduled (kg)','Date note'];const safe=v=>typeof v==='string'&&/^[\t\r\n ]*[=+\-@]/.test(v)?"'"+v:v;const data=rows.map(r=>[till,r.booking,r.floor,r.buyer,r.pmc,r.start||'',r.end||'',r.type,r.diff??'',r.rate??'',r.qty,...r.values.map(v=>r.type==='Locked'?v:0),...r.values.map(v=>r.type==='T&A'?v:0),r.later,r.unscheduled,r.issue].map(safe));const csv=XLSX.utils.sheet_to_csv(XLSX.utils.aoa_to_sheet([headers,...data])),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));a.download=`Delivery_Load_${till}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function v102LoadChart(id,groups){const canvas=$('#'+id);if(!canvas)return;const dark=document.body.classList.contains('dark-mode'),txt=dark?'#c8d8d0':'#344d44',grid=dark?'#344b43':'#e5ede8';state.charts.push(new Chart(canvas,{type:'bar',data:{labels:groups.map(g=>g.label),datasets:[['Locked','locked',dark?'#83a9ce':'#305779'],['T&A','ta',dark?'#7ac0ad':'#397D74'],['Overall','total',dark?'#b6a0cf':'#75628D']].map(([label,key,backgroundColor])=>({label,backgroundColor,data:groups.map(g=>Math.round(g[key]/10)/100),borderRadius:3}))},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:txt}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.raw.toLocaleString()} T`}}},scales:{x:{ticks:{color:txt},grid:{color:grid},title:{display:true,text:'Ton',color:txt}},y:{ticks:{color:txt,autoSkip:false},grid:{display:false}}}}}))}
+function v102LoadManagement(till){const source=$('#v102LoadManagementArea'),modal=$('#ottSnapshotModal'),capture=$('#ottSnapshotCapture');if(!source||!modal||!capture)return;try{const wrap=document.createElement('div');wrap.className='lock-snapshot-inner';wrap.innerHTML=`<div class="lock-management-title"><div><h1>Delivery Load</h1><small>PLANNING · LOCKED &amp; T&amp;A</small></div><b>Till Date: ${esc(till)}</b></div>`;wrap.appendChild(cloneWithCanvasImages(source));wrap.querySelectorAll('[data-v102-nocopy]').forEach(e=>e.remove());capture.replaceChildren(wrap);$('#ottSnapshotTitle').textContent='Delivery Load — Management View';$('#ottCopyStatus').textContent='';modal.classList.remove('hidden');document.body.style.overflow='hidden'}catch(e){alert('Unable to open Management View: '+e.message)}}
+function renderDeliveryLoad(){metricCardSet([]);if(!canAccess('load_delivery'))return;const snap=v102LoadSnapshot(),f=state.deliveryLoadFilters||(state.deliveryLoadFilters={till:daysSetupTodayISO(),month:[],page:0});const till=v102LoadDay(f.till)||daysSetupTodayISO();f.till=till;const months=v102LoadMonths(till);let stage=snap?.rows||[];const filters=V102_LOAD_FILTERS.map(([key,label])=>{const values=[...new Set(stage.map(r=>r[key]))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));f[key]=(f[key]||[]).filter(v=>values.includes(v));const html=lpdPickerHTML('v102Load'+key,label,values,f[key]);if(f[key].length)stage=stage.filter(r=>f[key].includes(r[key]));return html}).join('');f.month=(f.month||[]).filter(k=>months.some(m=>m.key===k));const indices=months.map((m,i)=>i).filter(i=>!f.month.length||f.month.includes(months[i].key)),rows=stage.map(r=>v102LoadAllocate(r,till,months)),t=v102LoadTotals(rows),sum=a=>a.reduce((x,y)=>x+y,0),locked=sum(t.locked),ta=sum(t.ta),ton=v=>v.toLocaleString('en-GB',{minimumFractionDigits:1,maximumFractionDigits:2}),kg=v=>v==null?'—':v.toLocaleString('en-GB',{maximumFractionDigits:0});const cards=[['Total Load',locked+ta,'Four-month scheduled load',''],['Lock Plan Load',locked,'Locked · four months',''],['Yet to Lock Load',ta,'T&A · four months',''],['Running Month Lock Load',t.locked[0],months[0].label,''],['Next Month Lock Load',t.locked[1],months[1].label,'']].map(([l,v,s,tone])=>lpdKpi(l,ton(v/1000)+' T',esc(s),tone)).join('');const groups=[v102LoadGroups(rows,'buyer',indices),v102LoadGroups(rows,'pmc',indices)],monthLabel=indices.map(i=>months[i].label).join(', '),chart=(label,id,g)=>panel(label,esc(monthLabel)+' · Ton',`<div class="chart-wrap" style="height:${Math.max(320,g.length*34+85)}px"><canvas id="${id}"></canvas></div>`,false,true);const pageSize=50,pages=Math.max(1,Math.ceil(rows.length/pageSize));f.page=Math.min(Math.max(0,f.page||0),pages-1);const visible=rows.slice(f.page*pageSize,(f.page+1)*pageSize),nums=r=>[...r.values.map(v=>r.type==='Locked'?v:0),...r.values.map(v=>r.type==='T&A'?v:0),r.later,r.unscheduled];const table=`<div class="table-wrap v102-load-table"><table><thead><tr>${['Booking No.','FLOOR','Buyer','PMC','START Date','END Date','Date Type','Diff','Req/Day','Del. Bal'].map(h=>`<th rowspan="2">${h}</th>`).join('')}<th colspan="4" class="v102-locked">Lock Plan Booking Load</th><th colspan="4" class="v102-ta">Yet To Lock Booking Load</th><th rowspan="2">Beyond 4 months</th><th rowspan="2">Unscheduled</th></tr><tr>${[...months,...months].map(m=>`<th>${esc(m.label)}</th>`).join('')}</tr></thead><tbody>${visible.map(r=>`<tr>${[r.booking,r.floor,r.buyer,r.pmc,r.start||'—',r.end||'—',r.type,r.diff??'—',kg(r.rate),kg(r.qty),...nums(r).map(kg)].map((v,i)=>`<td${i===0?' style="font-weight:700"':''}>${esc(v)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="20">No matching bookings</td></tr>'}</tbody><tfoot><tr><th colspan="9">All filtered rows (${rows.length})</th>${[t.qty,...t.locked,...t.ta,t.later,t.unscheduled].map(v=>`<th>${kg(v)}</th>`).join('')}</tr></tfoot></table></div>`;$('#content').innerHTML=`<div class="lock-detail-page v102-load-page"><div class="lock-detail-filter v102-load-filter"><div class="lock-detail-head"><div><h2>Delivery Load</h2><div class="meta">${snap?.rows?.length||0} rows · ${new Set((snap?.rows||[]).map(r=>r.booking)).size} unique bookings · ${esc(snap?.file_name||'No source uploaded')} · ${snap?.uploaded_at?esc(new Date(snap.uploaded_at).toLocaleString()):'Upload through Data Management'}</div></div><div class="lock-detail-actions"><button id="v102LoadExport" class="btn">Export CSV</button><button id="v102LoadMV" class="btn primary">▣ Management View</button></div></div><div class="lock-filter-grid"><div class="filter-group"><span class="mini-label">TILL DATE</span><input id="v102LoadTill" type="date" value="${esc(till)}"></div>${filters}<div class="filter-group filter-controls-group"><span class="mini-label">FILTERS</span><div class="filter-control-buttons"><button id="v102LoadReset" class="btn">Reset all</button><button id="v102LoadToggle" class="btn filter-toggle-btn">Hide Filters</button></div></div></div></div>${!snap?.rows?.length?'<div class="alert">No Delivery Load uploaded yet. Admin: Data Management → Load.</div>':''}<div id="v102LoadManagementArea"><div class="lock-card-grid v102-load-cards">${cards}</div><div class="v102-load-reconcile"><b>Total source balance: ${ton(t.qty/1000)} T</b> · Beyond four months: ${ton(t.later/1000)} T · Unscheduled: ${ton(t.unscheduled/1000)} T (${t.issues} rows) · Calendar days, inclusive; overdue balance moved to Till Date.</div><div class="v102-load-slicer" data-v102-nocopy>${lpdPickerHTML('v102Loadmonth','Chart Month',months.map(m=>m.key),f.month,false,k=>months.find(m=>m.key===k).label)}<span class="note">Chart selection only · ${esc(monthLabel)}</span></div><div class="v102-load-chart-grid">${chart('Buyer-wise Load','v102BuyerChart',groups[0])}${chart('PMC-wise Load','v102PMCChart',groups[1])}</div></div><div class="panel wide"><div class="lock-detail-head"><div><h3>Order wise details</h3><div class="meta">Quantities in kg · ${rows.length} filtered rows · ${new Set(rows.map(r=>r.booking)).size} bookings</div></div><div class="lock-detail-actions"><button class="btn" id="v102Prev" ${f.page===0?'disabled':''}>Previous</button><span>${f.page+1} / ${pages}</span><button class="btn" id="v102Next" ${f.page===pages-1?'disabled':''}>Next</button></div></div>${table}</div></div>`;for(const [key] of [...V102_LOAD_FILTERS,['month']]){const id='v102Load'+key;$('#'+id+'Apply').onclick=()=>{f[key]=$$('.'+id+'Box').filter(b=>b.checked).map(b=>b.value);f.page=0;render()};$('#'+id+'All').onclick=()=>{f[key]=[];f.page=0;render()}}$('#v102LoadTill').onchange=e=>{f.till=e.target.value||daysSetupTodayISO();f.month=[];f.page=0;render()};$('#v102LoadReset').onclick=()=>{state.deliveryLoadFilters=null;render()};$('#v102LoadToggle').onclick=()=>toggleFilterVisibility('load');$('#v102LoadExport').onclick=()=>v102LoadCsv(rows,months,till);$('#v102LoadMV').onclick=()=>v102LoadManagement(till);$('#v102Prev').onclick=()=>{f.page--;render()};$('#v102Next').onclick=()=>{f.page++;render()};v102LoadChart('v102BuyerChart',groups[0]);v102LoadChart('v102PMCChart',groups[1])}
+
 function render(){
   if(!state.data)return;
   if(state.tab!=='supabase_monitor')stopSupabaseMonitorTimer();
@@ -10102,7 +10132,7 @@ function render(){
   const isOtt=OTT_TABS.includes(state.tab),isKpi=KPI_TABS.includes(state.tab),
         isLockDetails=['lock_board','lock_event'].includes(state.tab),isDaily=state.tab==='daily_summary',
         isMonitor=state.tab==='supabase_monitor',isDays=state.tab==='days_setup',
-        special=['data','days_setup','target_setup','converter','order_closure','breakdown_finishing','breakdown_dyeing','users','supabase_monitor','sales_dashboard','sales_orders'].includes(state.tab)||isOtt||isLockDetails||isDaily;
+        special=['data','days_setup','target_setup','converter','order_closure','breakdown_finishing','breakdown_dyeing','users','supabase_monitor','sales_dashboard','sales_orders','load_delivery'].includes(state.tab)||isOtt||isLockDetails||isDaily;
   $('.toolbar').classList.toggle('hidden',special);$('#exportBtn').classList.toggle('hidden',special||isKpi);
   const isOverview=state.tab==='overview';
   $('.toolbar')?.classList.toggle('overview-toolbar',isOverview);
@@ -10122,12 +10152,13 @@ function render(){
   $('#bdMenuBtn')?.classList.toggle('active',['breakdown_finishing','breakdown_dyeing'].includes(state.tab));
   const lb=$('#lockDetailsBtn');if(lb)lb.classList.toggle('active',['lock_board','lock_event'].includes(state.tab));
   $('#salesMenuBtn')?.classList.toggle('active',['sales_dashboard','sales_orders'].includes(state.tab));
+  $('#loadMenuBtn')?.classList.toggle('active',state.tab==='load_delivery');
   const db=$('#dataManagementBtn');if(db)db.classList.toggle('active',['data','days_setup','target_setup'].includes(state.tab));
 
   const fns={
     overview:renderOverview,dyeing:renderDyeing,knitting:renderKnitting,finishing:renderFinishing,delivery:renderDelivery,yarn:renderYarnDyeing,chemical:renderChemicalLab,etl:renderETL,
     ott_yarn:()=>renderOTTDept('ott_yarn'),ott_knitting:()=>renderOTTDept('ott_knitting'),ott_dyeing:()=>renderOTTDept('ott_dyeing'),ott_delivery:()=>renderOTTDept('ott_delivery'),ott_lock:()=>renderOTTDept('ott_lock'),ott_booking:renderOTTBooking,ott_overall:renderOTTOverall,
-    lock_board:renderLockPlanDetailsBoard,lock_event:renderLockPlanEventDetail,daily_summary:renderDailySummary,sales_dashboard:renderSalesUpdate,sales_orders:renderSalesUpdate,
+    lock_board:renderLockPlanDetailsBoard,lock_event:renderLockPlanEventDetail,daily_summary:renderDailySummary,sales_dashboard:renderSalesUpdate,sales_orders:renderSalesUpdate,load_delivery:renderDeliveryLoad,
     data:renderData,days_setup:renderDaysSetup,target_setup:renderTargetSetup,converter:renderConverterStudio,order_closure:renderOrderClosure,breakdown_finishing:renderBreakdownFinishing,breakdown_dyeing:renderDyeingBreakdown,supabase_monitor:renderSupabaseMonitor,users:renderUsers
   };
   if(isKpi)renderKpiToolbarHeading(state.tab);else renderKpiToolbarHeading(null);
@@ -10411,7 +10442,8 @@ async function copyOverviewSnapshotImage(){
 function filterScopeContainer(scope){
   if(scope==='kpi')return $('.toolbar');
   if(scope==='ott')return $('.ott-filter-panel:not(.bd87-filter)');
-  if(scope==='lock')return $('.lock-detail-filter:not(.v90-sales-filter)');
+  if(scope==='lock')return $('.lock-detail-filter:not(.v90-sales-filter):not(.v102-load-filter)');
+  if(scope==='load')return $('.v102-load-filter');
   if(scope==='sales')return $('.v90-sales-filter');
   if(scope==='daily')return $('.daily-filter-panel');
   return null
@@ -10424,7 +10456,7 @@ function applyFilterVisibility(scope){
   if(btn){btn.textContent=hidden?'Show Filters':'Hide Filters';btn.title=hidden?'Show filter boxes':'Hide filter boxes'}
 }
 function applyAllFilterVisibility(){
-  ['kpi','ott','lock','daily','sales'].forEach(applyFilterVisibility)
+  ['kpi','ott','lock','daily','sales','load'].forEach(applyFilterVisibility)
 }
 function toggleFilterVisibility(scope){
   state.filterHidden=state.filterHidden||{kpi:false,ott:false,lock:false,daily:false};
@@ -10477,23 +10509,24 @@ function bindUI(){
   $$('.kpi-submenu button[data-tab],.ott-submenu button[data-tab],.lock-submenu button[data-tab],.data-submenu button[data-tab],.nav>button[data-tab]').forEach(b=>b.onclick=()=>{
     if(!canAccess(b.dataset.tab))return;
     state.tab=b.dataset.tab;
-    $('#kpiMenuWrap')?.classList.remove('open');$('#ottMenuWrap')?.classList.remove('open');$('#lockMenuWrap')?.classList.remove('open');$('#dataMenuWrap')?.classList.remove('open');$('#bdMenuWrap')?.classList.remove('open');$('#salesMenuWrap')?.classList.remove('open');
+    $('#kpiMenuWrap')?.classList.remove('open');$('#ottMenuWrap')?.classList.remove('open');$('#lockMenuWrap')?.classList.remove('open');$('#dataMenuWrap')?.classList.remove('open');$('#bdMenuWrap')?.classList.remove('open');$('#salesMenuWrap')?.classList.remove('open');$('#loadMenuWrap')?.classList.remove('open');
     render()
   });
   const kpiWrap=$('#kpiMenuWrap'),kpiBtn=$('#kpiBoardBtn'),
         ottWrap=$('#ottMenuWrap'),ottBtn=$('#ottBoardBtn'),
         lockWrap=$('#lockMenuWrap'),lockBtn=$('#lockDetailsBtn'),
-        dataWrap=$('#dataMenuWrap'),dataBtn=$('#dataManagementBtn'),bdWrap=$('#bdMenuWrap'),bdBtn=$('#bdMenuBtn'),salesWrap=$('#salesMenuWrap'),salesBtn=$('#salesMenuBtn');
-  const closeOthers=keep=>[kpiWrap,ottWrap,lockWrap,dataWrap,bdWrap,salesWrap].forEach(w=>{if(w&&w!==keep)w.classList.remove('open')});
+        dataWrap=$('#dataMenuWrap'),dataBtn=$('#dataManagementBtn'),bdWrap=$('#bdMenuWrap'),bdBtn=$('#bdMenuBtn'),salesWrap=$('#salesMenuWrap'),salesBtn=$('#salesMenuBtn'),loadWrap=$('#loadMenuWrap'),loadBtn=$('#loadMenuBtn');
+  const closeOthers=keep=>[kpiWrap,ottWrap,lockWrap,dataWrap,bdWrap,salesWrap,loadWrap].forEach(w=>{if(w&&w!==keep)w.classList.remove('open')});
   if(kpiBtn)kpiBtn.onclick=e=>{e.stopPropagation();kpiWrap?.classList.toggle('open');closeOthers(kpiWrap)};
   if(ottBtn)ottBtn.onclick=e=>{e.stopPropagation();ottWrap?.classList.toggle('open');closeOthers(ottWrap)};
   if(lockBtn)lockBtn.onclick=e=>{e.stopPropagation();lockWrap?.classList.toggle('open');closeOthers(lockWrap)};
   if(bdBtn)bdBtn.onclick=e=>{e.stopPropagation();bdWrap?.classList.toggle('open');closeOthers(bdWrap)};
   if(salesBtn)salesBtn.onclick=e=>{e.stopPropagation();salesWrap?.classList.toggle('open');closeOthers(salesWrap)};
+  if(loadBtn)loadBtn.onclick=e=>{e.stopPropagation();loadWrap?.classList.toggle('open');closeOthers(loadWrap)};
   if(dataBtn)dataBtn.onclick=e=>{e.stopPropagation();dataWrap?.classList.toggle('open');closeOthers(dataWrap)};
-  [kpiWrap,ottWrap,lockWrap,dataWrap,bdWrap,salesWrap].forEach(w=>w?.addEventListener('mouseleave',()=>w.classList.remove('open')));
+  [kpiWrap,ottWrap,lockWrap,dataWrap,bdWrap,salesWrap,loadWrap].forEach(w=>w?.addEventListener('mouseleave',()=>w.classList.remove('open')));
   document.addEventListener('click',e=>{
-    [kpiWrap,ottWrap,lockWrap,dataWrap,bdWrap,salesWrap].forEach(w=>{if(w&&!w.contains(e.target))w.classList.remove('open')});
+    [kpiWrap,ottWrap,lockWrap,dataWrap,bdWrap,salesWrap,loadWrap].forEach(w=>{if(w&&!w.contains(e.target))w.classList.remove('open')});
     closeOpenFilterPickers(e)
   });
   bindKpiMultiFilters();
@@ -10535,7 +10568,7 @@ const sb=supabase.createClient(window.APP_CONFIG.SUPABASE_URL,window.APP_CONFIG.
 const DASHBOARD_SOURCE_ROWS={
   main:1,daily:2,
   dyeing:10,knitting:11,finishing:12,delivery:13,yarn:14,chemical:15,etl:16,targets:17,
-  ott_yarn:20,ott_knitting:21,ott_dyeing:22,ott_delivery:23,ott_lock:24,lock_details:25,pmc_urgent:26,days_setup:27,order_closure:28,target_setup:29,breakdown_finishing:30,breakdown_dyeing:31,sales_update:32
+  ott_yarn:20,ott_knitting:21,ott_dyeing:22,ott_delivery:23,ott_lock:24,lock_details:25,pmc_urgent:26,days_setup:27,order_closure:28,target_setup:29,breakdown_finishing:30,breakdown_dyeing:31,sales_update:32,delivery_load:33
 };
 const DASHBOARD_SOURCE_IDS=Object.values(DASHBOARD_SOURCE_ROWS);
 function dashboardSourceRowId(key){return DASHBOARD_SOURCE_ROWS[key]||null}
@@ -10609,7 +10642,7 @@ async function saveDashboardSource(key,fileName,payload,now=new Date().toISOStri
 function emptyDashboardData(){
   return{
     sheets:Object.fromEntries([...REQUIRED_SHEETS,...DYEING_SHEETS,...KNITTING_SHEETS,...FINISHING_SHEETS,...DELIVERY_SHEETS,...YARN_DYEING_SHEETS,...CHEMICAL_LAB_SHEETS,...ETL_SHEETS].map(s=>[s,[]])),
-    departmentFiles:{},targets:[],ottSources:{},lockPlanDetails:{events:[],meta:{}},pmcUrgent:{rows:[],meta:{}},dailySummary:{rows:[],meta:{}},daysSetup:{rows:[],meta:{}},orderClosure:{rows:[],meta:{}},monthlyTargets:{months:{},meta:{}},finishingBreakdown:null,dyeingBreakdown:null,salesUpdate:null,
+    departmentFiles:{},targets:[],ottSources:{},lockPlanDetails:{events:[],meta:{}},pmcUrgent:{rows:[],meta:{}},dailySummary:{rows:[],meta:{}},daysSetup:{rows:[],meta:{}},orderClosure:{rows:[],meta:{}},monthlyTargets:{months:{},meta:{}},finishingBreakdown:null,dyeingBreakdown:null,salesUpdate:null,deliveryLoad:null,
     fileName:'No workbook uploaded',uploadedAt:null
   }
 }
@@ -10628,6 +10661,7 @@ function mergeDashboardSource(target,payload){
   if(payload.finishingBreakdown)target.finishingBreakdown=payload.finishingBreakdown;
   if(payload.dyeingBreakdown)target.dyeingBreakdown=payload.dyeingBreakdown;
   if(payload.salesUpdate)target.salesUpdate=payload.salesUpdate;
+  if(payload.deliveryLoad)target.deliveryLoad=payload.deliveryLoad;
   return target
 }
 
@@ -10702,13 +10736,13 @@ async function handleTargetUpload(){
     st.textContent=`Target file published successfully: ${sourceRows} source rows read, ${targets.length} dashboard KPI targets mapped.`;await loadData()
   }catch(e){st.textContent=uploadErrorMessage(e,'Target upload')}
 }
-function mainDashboardData(){const src=state.data||{},out={...src};delete out.dailySummary;delete out.monthlyTargets;delete out.salesUpdate;return out}
+function mainDashboardData(){const src=state.data||{},out={...src};delete out.dailySummary;delete out.monthlyTargets;delete out.salesUpdate;delete out.deliveryLoad;return out}
 async function loadProfile(user){const {data,error}=await sb.from('profiles').select('id,display_name,role,permissions,active').eq('id',user.id).single();if(error)throw error;if(data.active===false)throw new Error('Your dashboard access is disabled. Please contact an administrator.');state.profile=data;return data}
 
 
 async function loadData(){
   const salesAccess=effectivePermissions();const salesAssigned=salesAccess.sales_dashboard||salesAccess.sales_orders||salesAccess.upload_sales_update;
-  const {data:rows,error}=await sb.from('dashboard_data').select('id,file_name,data,uploaded_at').in('id',salesAssigned?DASHBOARD_SOURCE_IDS:DASHBOARD_SOURCE_IDS.filter(id=>id!==DASHBOARD_SOURCE_ROWS.sales_update));
+  const {data:rows,error}=await sb.from('dashboard_data').select('id,file_name,data,uploaded_at').in('id',DASHBOARD_SOURCE_IDS.filter(id=>(id!==DASHBOARD_SOURCE_ROWS.sales_update||salesAssigned)&&(id!==DASHBOARD_SOURCE_ROWS.delivery_load||salesAccess.load_delivery===true)));
   if(error)throw error;
   const decoded=[];
   for(const row of (rows||[])){
@@ -10729,6 +10763,8 @@ async function loadData(){
   // V90: use row 32 from the normal shared source query; read old V89 table only when row 32 is absent.
   if(!byId.has(DASHBOARD_SOURCE_ROWS.sales_update))merged.salesUpdate=await v90sLegacySnapshot();
   const salesPerm=effectivePermissions();if(!(salesPerm.sales_dashboard||salesPerm.sales_orders||salesPerm.upload_sales_update))merged.salesUpdate=null;
+  if(!salesPerm.load_delivery)merged.deliveryLoad=null;
+  state.deliveryLoadFilters=null;
   state.salesFilters={};state.salesOrderPage=0;
   const latest=decoded.map(r=>r.uploaded_at).filter(Boolean).sort().at(-1)||main?.uploaded_at||null;
   merged.uploadedAt=latest;state.data=merged;
