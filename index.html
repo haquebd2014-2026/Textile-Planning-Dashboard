@@ -7486,11 +7486,34 @@ function v106ProgramMap(rows){
   return map
 }
 function v106LockKeys(events){return [...new Set((events||[]).map(r=>v106BookingKey(r.BookingNo)).filter(Boolean))]}
-function v106EventRows(){
-  const map=canAccess('lock_event')?state.v106EventPrograms:null;
-  return lpdEvents().map(r=>({...r,ProgramType:map?.get(v106BookingKey(r.BookingNo))||null}))
+// V111 — Delivery Load values for Event Detail; keep WIP and all other Lock Plan fields.
+const V111_EVENT_LOAD_FIELDS=Object.freeze({Floor:'floor',BookingQty:'bookingQty',DeliveryQty:'deliveryQty',DeliveryBal:'qty',RFD:'rfd',NRFD:'nrfd',KnitOk:'knitOk',KnitBal:'knitBal',DyeOk:'dyeOk',DyeBal:'dyeBal'});
+function v111LoadNumber(v){
+  if(v==null||String(v).trim()===''||typeof v==='boolean')return null;
+  const n=typeof v==='number'?v:Number(String(v).trim().replace(/,/g,''));
+  return Number.isFinite(n)?n:null
 }
-function v106EventProgramFilter(row){return row.ProgramType||'Not available'}
+function v111LoadMap(rows){
+  const map=new Map();
+  for(const r of rows||[]){
+    const key=v106BookingKey(r.booking);if(!key||map.has(key))continue;
+    const entry={};
+    for(const [field,source] of Object.entries(V111_EVENT_LOAD_FIELDS))entry[field]=field==='Floor'?(r.floor&&r.floor!=='(blank)'?r.floor:null):v111LoadNumber(r[source]);
+    entry.ProgramType=v106ProgramType(r.programType)||'Solid';
+    map.set(key,entry)
+  }
+  return map
+}
+function v106EventRows(){
+  const permitted=canAccess('lock_event'),map=permitted?state.v111EventLoads:null,programs=permitted?state.v106EventPrograms:null;
+  return lpdEvents().map(r=>{
+    const key=v106BookingKey(r.BookingNo),match=map?.get(key),row={...r};
+    for(const field of Object.keys(V111_EVENT_LOAD_FIELDS))row[field]=match?.[field]??null;
+    row.ProgramType=v106ProgramType(match?.ProgramType??programs?.get(key))||'Solid';
+    return row
+  })
+}
+function v106EventProgramFilter(row){return row.ProgramType||'Solid'}
 function lpdDefaultFilters(){
   const now=new Date(),key=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`,first=new Date(now.getFullYear(),now.getMonth(),1),yesterday=new Date(now);
   yesterday.setDate(now.getDate()-1);yesterday.setHours(0,0,0,0);
@@ -7501,7 +7524,8 @@ function lpdEnsureFilters(){
   if(!state.lockDetailFilters||!state.lockDetailFilters._initialized)state.lockDetailFilters=lpdDefaultFilters();
   if(!Array.isArray(state.lockDetailFilters.actual))state.lockDetailFilters.actual=[];
   if(!Array.isArray(state.lockDetailFilters.balance))state.lockDetailFilters.balance=[];
-  if(!Array.isArray(state.lockDetailFilters.programType))state.lockDetailFilters.programType=[]
+  if(!Array.isArray(state.lockDetailFilters.programType))state.lockDetailFilters.programType=[];
+  else state.lockDetailFilters.programType=[...new Set(state.lockDetailFilters.programType.map(v=>v==='Not available'?'Solid':v))]
 }
 function lpdList(v){return Array.isArray(v)?v.filter(Boolean):(v?[v]:[])}
 function lpdMatch(v,sel){
@@ -7573,7 +7597,7 @@ function lpdFilteredRows(mode='board'){
     if(!lpdMatch(r.PMC,f.pmc))return false;
     if(!lpdMatch(r.Buyer,f.buyer))return false;
     if(!lpdMatch(lpdClassifyOTD(r),f.otd))return false;
-    if(mode==='event'&&!lpdMatch(lpdActualState(r),f.actual))return false;
+    if(!lpdMatch(lpdActualState(r),f.actual))return false;
     if(!lpdMatch(r.DetailReason,f.reason))return false;
     if(!lpdMatch(r.Responsible,f.responsible))return false;
     if(!lpdMatch(r.Week,f.week))return false;
@@ -7750,6 +7774,31 @@ function lpdCountLabelPlugin(){
   }
 }
 
+// V111 — balance totals by Responsible department for the selected Lock Plan events.
+const V111_BOARD_BALANCES=Object.freeze([['Knit Bal','KnitBal'],['Dye Bal','DyeBal'],['Del. Bal','DeliveryBal']]);
+function v111ResponsibleBalanceGroups(rows){
+  const byDept=new Map(),load=state.v111EventLoads;
+  for(const r of rows){
+    const label=lpdClean(r.Responsible),key=v106BookingKey(r.BookingNo);if(!label||!key)continue;
+    const dept=label.toLowerCase();
+    if(!byDept.has(dept))byDept.set(dept,{label,seen:new Set(),KnitBal:null,DyeBal:null,DeliveryBal:null});
+    const group=byDept.get(dept);if(group.seen.has(key))continue;group.seen.add(key);
+    const match=load?.get(key);
+    for(const [,field] of V111_BOARD_BALANCES){const v=v111LoadNumber(match?.[field]);if(v!==null)group[field]=(group[field]??0)+v}
+  }
+  return [...byDept.values()].map(({seen,...g})=>g).sort((a,b)=>(b.DeliveryBal??0)-(a.DeliveryBal??0)||a.label.localeCompare(b.label))
+}
+function v111ResponsibleBalanceChart(id,groups){
+  const ctx=document.querySelector(`canvas#${id}`);if(!ctx)return;
+  const dark=document.body.classList.contains('dark-mode'),grid=dark?'#31453c':'#e7ece9',txt=dark?'#c6d8cf':'#58635e',cols=['#15939b','#e77a2f','#285f9a'];
+  const datasets=V111_BOARD_BALANCES.map(([label,field],i)=>({label,data:groups.map(g=>g[field]),backgroundColor:cols[i],borderRadius:3,maxBarThickness:19,_countLabels:groups.map(g=>g[field]==null?'':lpdQty(g[field]))}));
+  const c=new Chart(ctx,{type:'bar',data:{labels:groups.map(g=>g.label),datasets},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{right:70}},
+    plugins:{tpChartValueLabels:{display:false},legend:{position:'bottom',labels:{boxWidth:10,font:{size:10},color:txt}},
+      tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${lpdQty(c.raw)} kg`}}},
+    scales:{x:{beginAtZero:true,grid:{color:grid},ticks:{font:{size:9},color:txt},title:{display:true,text:'kg',color:txt}},y:{grid:{display:false},ticks:{font:{size:9},color:txt,autoSkip:false}}}},
+    plugins:[lpdCountLabelPlugin()]});
+  state.charts.push(c)
+}
 function lpdGroupedRateChart(id,groups){
   const ctx=document.querySelector(`canvas#${id}`);if(!ctx)return;
   const dark=document.body.classList.contains('dark-mode'),grid=dark?'#31453c':'#e7ece9',txt=dark?'#c6d8cf':'#58635e',cols=['#15939b','#e77a2f','#285f9a'];
@@ -7911,7 +7960,7 @@ function lpdFilterPanel(mode='board'){
     booking:['lpdBooking','Booking No.',r=>r.BookingNo,'BookingNo',true]
   };
   const sequence=eventMode?['balance','actual','otd','floor','programType','pmc','buyer','event','week','status','responsible','reason','booking']:
-    ['event','floor','pmc','buyer','otd','reason','responsible','week','status'];
+    ['actual','event','floor','pmc','buyer','otd','reason','responsible','week','status'];
   const pickers=sequence.map(key=>{
     if(key==='balance'){
       // Keep all five status options available, even when no rows currently match.
@@ -7921,7 +7970,7 @@ function lpdFilterPanel(mode='board'){
     }
     const [id,label,get,field,wide]=specs[key];
     const opts=key==='actual'?['Close','Pending'].filter(v=>stage.some(r=>get(r)===v)):
-      key==='otd'?lpdClassOptions(stage):key==='programType'?['Solid','YD','Solid + YD','Not available'].filter(v=>stage.some(r=>get(r)===v)):lpdOptions(stage,field);
+      key==='otd'?lpdClassOptions(stage):key==='programType'?['Solid','YD','Solid + YD'].filter(v=>stage.some(r=>get(r)===v)):lpdOptions(stage,field);
     lpdPrune(key,opts);stage=stage.filter(r=>lpdMatch(get(r),f[key]));
     return lpdPickerHTML(id,label,opts,f[key],wide)
   }).join('');
@@ -7936,13 +7985,13 @@ function lpdFilterPanel(mode='board'){
       ${pickers}
       <div class="filter-group filter-controls-group"><span class="mini-label">FILTERS</span><div class="filter-control-buttons"><button class="btn" id="lpdResetBtn" type="button">Reset all</button><button class="btn filter-toggle-btn" id="lpdFilterToggle" type="button">Hide Filters</button></div></div>
     </div>
-    <div class="lock-filter-note"><b>Filter sequence:</b> Month → Lock Plan Date Range → ${eventMode?'Balance → Actual → OTD → Floor → Program type → PMC → Buyer → Event → Week → Status → Responsible → Detail Reason → Booking No.':'remaining criteria'}. Every later filter only shows values still valid after the filters before it.</div>
+    <div class="lock-filter-note"><b>Filter sequence:</b> Month → Lock Plan Date Range → ${eventMode?'Balance → Actual → OTD → Floor → Program type → PMC → Buyer → Event → Week → Status → Responsible → Detail Reason → Booking No.':'Actual → Event → Floor → PMC → Buyer → OTD → Detail Reason → Responsible → Week → Status'}. Every later filter only shows values still valid after the filters before it.</div>
   </div>`
 }
 
 function lpdBindFilters(mode='board'){
-  const pairs=[['lpdMonth','month'],['lpdEvent','event'],['lpdFloor','floor'],['lpdPMC','pmc'],['lpdBuyer','buyer'],['lpdOTD','otd'],['lpdReason','reason'],['lpdResponsible','responsible'],['lpdWeek','week'],['lpdStatus','status']];
-  if(mode==='event')pairs.push(['lpdBalance','balance'],['lpdActual','actual'],['lpdProgramType','programType'],['lpdBooking','booking']);
+  const pairs=[['lpdMonth','month'],['lpdActual','actual'],['lpdEvent','event'],['lpdFloor','floor'],['lpdPMC','pmc'],['lpdBuyer','buyer'],['lpdOTD','otd'],['lpdReason','reason'],['lpdResponsible','responsible'],['lpdWeek','week'],['lpdStatus','status']];
+  if(mode==='event')pairs.push(['lpdBalance','balance'],['lpdProgramType','programType'],['lpdBooking','booking']);
   pairs.forEach(([id,key])=>lpdBindPicker(id,key));
   if($('#lpdLockFrom'))$('#lpdLockFrom').onchange=()=>{state.lockDetailFilters.lockPlanFrom=$('#lpdLockFrom').value;render()};
   if($('#lpdLockTo'))$('#lpdLockTo').onchange=()=>{state.lockDetailFilters.lockPlanTo=$('#lpdLockTo').value;render()};
@@ -7968,6 +8017,7 @@ function renderLockPlanDetailsBoard(){
         failArea=lpdGroup(rows,'FailArea').filter(x=>x.label!=='(blank)').sort((a,b)=>b.total-a.total).slice(0,10),
         responsible=lpdGroup(rows.filter(r=>r.Responsible),'Responsible').filter(x=>x.label!=='(blank)').sort((a,b)=>b.rows.filter(r=>r.OTD==='FAIL').length-a.rows.filter(r=>r.OTD==='FAIL').length).slice(0,12),
         finish=lpdGroup(rows,'FinishType').filter(x=>x.label!=='(blank)').sort((a,b)=>b.total-a.total).slice(0,10);
+  const balanceGroups=v111ResponsibleBalanceGroups(rows);
   const cards=[
     lpdKpi('Start OTD',pct(ss.rate),`${ss.pass.toLocaleString()} Pass / ${ss.total.toLocaleString()} total events`,'blue'),
     lpdKpi('End OTD',pct(es.rate),`${es.pass.toLocaleString()} Pass / ${es.total.toLocaleString()} total events`,'purple'),
@@ -7993,6 +8043,7 @@ function renderLockPlanDetailsBoard(){
       ${p('Fail Area / Start + End + Overall','Labels show Pass/Total and OTD%','lpdFailAreaChart')}
       ${p('Responsible Department — Fail Events','Fail-event count and share of all failures','lpdResponsibleChart')}
       ${p('Finish Type OTD Performance','START / END / OVERALL • labels show Pass/Total and OTD%','lpdFinishChart')}
+      ${panel('Responsible Department — Balance qty', 'Delivery Load • kg • one booking per department'+(balanceGroups.some(g=>V111_BOARD_BALANCES.some(([,field])=>g[field]!==null))?'':' • No matching balance data'),`<div class="chart-wrap" style="min-height:${Math.max(285,balanceGroups.length*51)}px"><canvas id="lpdResponsibleBalanceChart"></canvas></div>`,false,true)}
     </div>
   </div>`;
 
@@ -8006,7 +8057,8 @@ function renderLockPlanDetailsBoard(){
   lpdGroupedRateChart('lpdFabricChart',fabric);
   lpdGroupedRateChart('lpdFailAreaChart',failArea);
   lpdFailShareChart('lpdResponsibleChart',responsible);
-  lpdGroupedRateChart('lpdFinishChart',finish)
+  lpdGroupedRateChart('lpdFinishChart',finish);
+  v111ResponsibleBalanceChart('lpdResponsibleBalanceChart',balanceGroups)
 }
 function lpdOttBookingStatusHTML(row){
   const tabs=['ott_yarn','ott_knitting','ott_dyeing','ott_delivery'],key=ottBookingKey(row.BookingNo);
@@ -10159,7 +10211,7 @@ function renderSalesUpdate(){metricCardSet([]);if(!canAccess(state.tab))return;c
 const V102_LOAD_HEADERS=['Booking','Floor','Buyer','PMC','Delivery Bal.','Delivery Start Date','Delivery End Date','Date Type'];
 const V102_LOAD_FILTERS=[['floor','Floor'],['buyer','Buyer'],['pmc','PMC'],['booking','Booking No.']];
 function v102LoadDay(v){if(typeof v==='number'&&Number.isFinite(v)&&v>=36526&&v<100000){return new Date((Math.floor(v)-25569)*86400000).toISOString().slice(0,10)}if(typeof v!=='string')return null;let s=v.trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(s)){const m=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);if(!m)return null;s=`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;}const d=new Date(s+'T00:00:00Z');return !isNaN(d)&&d.toISOString().slice(0,10)===s?s:null}
-function v102LoadParse(wb){const sheet=wb.Sheets.Data;if(!sheet)throw Error('Missing sheet: Data');const a=XLSX.utils.sheet_to_json(sheet,{header:1,defval:null,raw:true});const head=(a[0]||[]).map(v=>String(v??'').trim().toLowerCase()),idx=V102_LOAD_HEADERS.map(h=>head.indexOf(h.toLowerCase())),programIdx=head.indexOf('program type');if(idx.some(i=>i<0))throw Error('Missing required column: '+V102_LOAD_HEADERS.filter((h,i)=>idx[i]<0).join(', '));const rows=[];for(let i=1;i<a.length;i++){const r=idx.map(j=>a[i][j]),booking=String(r[0]??'').trim();if(!booking){if(r.every(v=>v==null||String(v).trim()===''))continue;throw Error('Missing Booking at row '+(i+1))}const q=typeof r[4]==='number'?r[4]:Number(String(r[4]??'').replace(/,/g,''));if(r[4]==null||String(r[4]).trim()===''||!Number.isFinite(q))throw Error('Invalid Delivery Bal. at row '+(i+1));const t=String(r[7]??'').trim().toLowerCase();if(!['locked','lock','t&a'].includes(t))throw Error('Invalid Date Type at row '+(i+1));rows.push({booking,floor:String(r[1]??'').trim()||'(blank)',buyer:String(r[2]??'').trim()||'(blank)',pmc:String(r[3]??'').trim()||'(blank)',qty:q,start:v102LoadDay(r[5]),end:v102LoadDay(r[6]),type:t==='t&a'?'T&A':'Locked',...(programIdx>=0?{programType:v106ProgramType(a[i][programIdx])}:{})})}if(!rows.length)throw Error('No Delivery Load rows found');return rows}
+function v102LoadParse(wb){const sheet=wb.Sheets.Data;if(!sheet)throw Error('Missing sheet: Data');const a=XLSX.utils.sheet_to_json(sheet,{header:1,defval:null,raw:true});const head=(a[0]||[]).map(v=>String(v??'').trim().toLowerCase()),idx=V102_LOAD_HEADERS.map(h=>head.indexOf(h.toLowerCase())),programIdx=head.indexOf('program type'),extraIdx={bookingQty:head.findIndex((h,i)=>h==='booking'&&i!==idx[0]),deliveryQty:head.indexOf('delivered'),rfd:head.indexOf('rfd'),nrfd:head.indexOf('slow moving'),knitOk:head.indexOf('knit'),knitBal:head.indexOf('k-bal'),dyeOk:head.indexOf('dyeing'),dyeBal:head.indexOf('d-bal')};if(idx.some(i=>i<0))throw Error('Missing required column: '+V102_LOAD_HEADERS.filter((h,i)=>idx[i]<0).join(', '));const rows=[];for(let i=1;i<a.length;i++){const r=idx.map(j=>a[i][j]),booking=String(r[0]??'').trim();if(!booking){if(r.every(v=>v==null||String(v).trim()===''))continue;throw Error('Missing Booking at row '+(i+1))}const q=typeof r[4]==='number'?r[4]:Number(String(r[4]??'').replace(/,/g,''));if(r[4]==null||String(r[4]).trim()===''||!Number.isFinite(q))throw Error('Invalid Delivery Bal. at row '+(i+1));const t=String(r[7]??'').trim().toLowerCase();if(!['locked','lock','t&a'].includes(t))throw Error('Invalid Date Type at row '+(i+1));rows.push({booking,floor:String(r[1]??'').trim()||'(blank)',buyer:String(r[2]??'').trim()||'(blank)',pmc:String(r[3]??'').trim()||'(blank)',qty:q,start:v102LoadDay(r[5]),end:v102LoadDay(r[6]),type:t==='t&a'?'T&A':'Locked',...(programIdx>=0?{programType:v106ProgramType(a[i][programIdx])}:{}),...Object.fromEntries(Object.entries(extraIdx).map(([k,j])=>[k,v111LoadNumber(j<0?null:a[i][j])]))})}if(!rows.length)throw Error('No Delivery Load rows found');return rows}
 function v102LoadMonths(till,count=4){const [y,m]=till.split('-').map(Number);return Array.from({length:count},(_,i)=>{const a=new Date(Date.UTC(y,m-1+i,1)),b=new Date(Date.UTC(y,m+i,0));return {key:a.toISOString().slice(0,7),label:a.toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'}),start:a.getTime()/86400000,end:b.getTime()/86400000}})}
 function v102LoadAllocate(r,till,months){const day=s=>Date.parse(s+'T00:00:00Z')/86400000;const values=months.map(()=>0);let diff=null,rate=null,later=0,unscheduled=0,issue='';if(!r.start||!r.end||r.start>r.end){unscheduled=r.qty;issue=!r.start||!r.end?'Missing / invalid date':'Start after End'}else{const today=day(till),start=Math.max(today,day(r.start)),end=Math.max(today,day(r.end));diff=end-start+1;rate=r.qty/diff;months.forEach((m,i)=>values[i]=Math.max(0,Math.min(end,m.end)-Math.max(start,m.start)+1)*rate);later=r.qty-values.reduce((a,b)=>a+b,0);if(Math.abs(later)<1e-8)later=0;if(r.end<till)issue='Overdue';}return {...r,diff,rate,values,later,unscheduled,issue}}
 function v102LoadTotals(rows){const out={qty:0,locked:[0,0,0,0],ta:[0,0,0,0],later:0,unscheduled:0,issues:0};for(const r of rows){out.qty+=r.qty;out.later+=r.later;out.unscheduled+=r.unscheduled;if(r.diff===null)out.issues++;const a=r.type==='Locked'?out.locked:out.ta;r.values.forEach((v,i)=>a[i]+=v)}return out}
@@ -10705,7 +10757,7 @@ async function saveDashboardSource(key,fileName,payload,now=new Date().toISOStri
     encoded.data={...encoded.data,v106_event_booking_keys:v106LockKeys(payload.lockPlanDetails.events)};
   }else if(key==='delivery_load'&&payload.deliveryLoad){
     const programs=Object.fromEntries([...v106ProgramMap(payload.deliveryLoad.rows)].filter(([,value])=>value!==null));
-    encoded.data={...encoded.data,v106_program_types:programs,v106_lock_context:state.v106LockContext||null};
+    encoded.data={...encoded.data,v106_program_types:programs,v106_lock_context:state.v106LockContext||null,v111_event_load:Object.fromEntries(v111LoadMap(payload.deliveryLoad.rows))};
   }
   if(key==='lock_details'||key==='delivery_load')encoded.storedBytes=new TextEncoder().encode(JSON.stringify(encoded.data)).length;
   const row={id,file_name:fileName||key,data:encoded.data,uploaded_by:user.id,uploaded_at:now};
@@ -10845,19 +10897,29 @@ async function loadData(){
   if(!salesPerm.load_delivery)merged.deliveryLoad=null;
   const lockSource=byId.get(DASHBOARD_SOURCE_ROWS.lock_details);
   const v106LockContext=lockSource?.data?.lockPlanDetails?{uploaded_at:lockSource.uploaded_at,bookings:v106LockKeys(lockSource.data.lockPlanDetails.events)}:null;
-  let v106EventPrograms=new Map();
-  if(salesPerm.lock_event===true){
+  let v106EventPrograms=new Map(),v111EventLoads=new Map();
+  if(salesPerm.lock_event===true||salesPerm.lock_board===true){
     if(salesPerm.load_delivery===true){
-      v106EventPrograms=v106ProgramMap(merged.deliveryLoad?.rows);
+      v111EventLoads=v111LoadMap(merged.deliveryLoad?.rows);
+      if(salesPerm.lock_event===true)v106EventPrograms=v106ProgramMap(merged.deliveryLoad?.rows);
     }else{
       try{
-        const result=await sb.rpc('v106_event_program_types');
-        if(result.error)console.warn('Program type lookup unavailable:',result.error.message);
-        else v106EventPrograms=v106ProgramMap((Array.isArray(result.data)?result.data:[]).map(r=>({booking:r.booking,programType:r.program_type})));
-      }catch(e){console.warn('Program type lookup unavailable:',e?.message||e)}
+        const result=await sb.rpc('v111_lock_delivery_values');
+        if(result.error)throw result.error;
+        if(result.data&&typeof result.data==='object'&&!Array.isArray(result.data))v111EventLoads=new Map(Object.entries(result.data));
+      }catch(e){
+        console.warn('Delivery Load lookup unavailable:',e?.message||e);
+        if(salesPerm.lock_event===true){
+          try{
+            const result=await sb.rpc('v106_event_program_types');
+            if(result.error)console.warn('Program type lookup unavailable:',result.error.message);
+            else v106EventPrograms=v106ProgramMap((Array.isArray(result.data)?result.data:[]).map(r=>({booking:r.booking,programType:r.program_type})));
+          }catch(e){console.warn('Program type lookup unavailable:',e?.message||e)}
+        }
+      }
     }
   }
-  state.v106EventPrograms=v106EventPrograms;state.v106LockContext=v106LockContext;
+  state.v111EventLoads=v111EventLoads;state.v106EventPrograms=v106EventPrograms;state.v106LockContext=v106LockContext;
   state.deliveryLoadFilters=null;
   state.salesFilters={};state.salesOrderPage=0;
   const latest=decoded.map(r=>r.uploaded_at).filter(Boolean).sort().at(-1)||main?.uploaded_at||null;
