@@ -4082,7 +4082,8 @@ const CONVERTER_PERMISSION_KEYS=[
   'converter_upload_08','converter_download_08',
   'converter_upload_10','converter_download_10',
   'converter_close_upload_01','converter_close_upload_02','converter_close_upload_03','converter_close_download',
-  'converter_load_upload_01','converter_load_upload_02','converter_load_download'
+  'converter_load_upload_01','converter_load_upload_02','converter_load_download',
+  'converter_cp_upload_01','converter_cp_upload_02','converter_cp_upload_03','converter_cp_upload_04','converter_cp_upload_05','converter_cp_upload_06','converter_cp_download'
 ];
 const DEFAULT_PERMISSIONS={
   sales_dashboard:false,sales_orders:false,upload_sales_update:false,load_delivery:false,
@@ -4099,6 +4100,7 @@ const DEFAULT_PERMISSIONS={
   converter_upload_10:false,converter_download_10:false,
   converter_close_upload_01:false,converter_close_upload_02:false,converter_close_upload_03:false,converter_close_download:false,
   converter_load_upload_01:false,converter_load_upload_02:false,converter_load_download:false,
+  converter_cp_upload_01:false,converter_cp_upload_02:false,converter_cp_upload_03:false,converter_cp_upload_04:false,converter_cp_upload_05:false,converter_cp_upload_06:false,converter_cp_download:false,
   users:false
 };
 const state={
@@ -6476,6 +6478,15 @@ const USER_PERMISSION_GROUPS=[
     ['converter_load_upload_01','Delivery Load · Upload 01 — Fabric Delivery Plan','Allow Fabric Delivery Plan source'],
     ['converter_load_upload_02','Delivery Load · Upload 02 — Lock Plan Details','Allow Lock Plan source'],
     ['converter_load_download','Delivery Load · Download output','Allow XLSX and XLSB output']
+  ]},
+  {key:'converter_cp',title:'Converter Studio — CP File',icon:'CP',desc:'Requires Converter Studio Access. Six independent source upload permissions and output permission.',items:[
+    ['converter_cp_upload_01','CP File · Upload 01 — PMC Monitoring','Allow PMC Monitoring source'],
+    ['converter_cp_upload_02','CP File · Upload 02 — FFS Data','Allow FFS Data source'],
+    ['converter_cp_upload_03','CP File · Upload 03 — Knitting Summary','Allow Knitting Summary source'],
+    ['converter_cp_upload_04','CP File · Upload 04 — Yarn Allocation','Allow Yarn Allocation source'],
+    ['converter_cp_upload_05','CP File · Upload 05 — Event wise OTT','Allow Event wise OTT source'],
+    ['converter_cp_upload_06','CP File · Upload 06 — Dyeing Production Summary','Allow Dyeing Production Summary source'],
+    ['converter_cp_download','CP File · Download output','Allow XLSX output']
   ]}
 ];
 const USER_PERMISSION_PRESETS={
@@ -9051,7 +9062,8 @@ const CONVERTER_TOOLS=[
     src:'converter_studio.html?tool=close_order',
     badge:'3 FILES'
   },
-  {id:'delivery_load',label:'Delivery Load',short:'Delivery Load Converter',description:'Combine Urgent Fabric Delivery Plan bookings with locked or T&A delivery dates.',src:'converter_studio.html?tool=delivery_load',badge:'2 FILES'}
+  {id:'delivery_load',label:'Delivery Load',short:'Delivery Load Converter',description:'Combine Urgent Fabric Delivery Plan bookings with locked or T&A delivery dates.',src:'converter_studio.html?tool=delivery_load',badge:'2 FILES'},
+  {id:'cp_file',label:'CP File',short:'CP File Converter',description:'Build the Fabric Delivery Plan from six source workbooks using the MAINDATA template.',src:'converter_studio.html?tool=cp_file',badge:'6 FILES'}
 ];
 
 
@@ -9112,7 +9124,7 @@ function renderConverterStudio(){
         <div class="converter-workspace-head">
           <div><span>${esc(tool.short||tool.label)}</span><b>${esc(tool.label)}</b></div>
           <div class="converter-session-pills">
-            ${tool.id==='close_order'?'<span>3-source consolidation</span>':tool.id==='delivery_load'?'<span>2-source consolidation</span>':'<span>⚡ Quick Upload</span>'}<span>◫ Web Worker</span><span>⬇ Binary .XLSB</span><span>⊘ No Persistence</span><span>🔐 Permission Controlled</span>
+            ${tool.id==='cp_file'?'<span>6-source consolidation</span>':tool.id==='close_order'?'<span>3-source consolidation</span>':tool.id==='delivery_load'?'<span>2-source consolidation</span>':'<span>⚡ Quick Upload</span>'}<span>◫ Web Worker</span>${tool.id==='cp_file'?'<span>⬇ Excel .XLSX</span>':'<span>⬇ Binary .XLSB</span>'}<span>⊘ No Persistence</span><span>🔐 Permission Controlled</span>
           </div>
         </div>
         <iframe id="converterFrame"
