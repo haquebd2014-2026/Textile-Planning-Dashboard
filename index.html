@@ -4081,6 +4081,7 @@ const CONVERTER_PERMISSION_KEYS=[
   'converter_upload_07','converter_download_07',
   'converter_upload_08','converter_download_08',
   'converter_upload_10','converter_download_10',
+  'converter_upload_11','converter_download_11',
   'converter_close_upload_01','converter_close_upload_02','converter_close_upload_03','converter_close_download',
   'converter_load_upload_01','converter_load_upload_02','converter_load_download',
   'converter_cp_upload_01','converter_cp_upload_02','converter_cp_upload_03','converter_cp_upload_04','converter_cp_upload_05','converter_cp_upload_06','converter_cp_download'
@@ -4098,6 +4099,7 @@ const DEFAULT_PERMISSIONS={
   converter_upload_07:false,converter_download_07:false,
   converter_upload_08:false,converter_download_08:false,
   converter_upload_10:false,converter_download_10:false,
+  converter_upload_11:false,converter_download_11:false,
   converter_close_upload_01:false,converter_close_upload_02:false,converter_close_upload_03:false,converter_close_download:false,
   converter_load_upload_01:false,converter_load_upload_02:false,converter_load_download:false,
   converter_cp_upload_01:false,converter_cp_upload_02:false,converter_cp_upload_03:false,converter_cp_upload_04:false,converter_cp_upload_05:false,converter_cp_upload_06:false,converter_cp_download:false,
@@ -6466,7 +6468,9 @@ const USER_PERMISSION_GROUPS=[
     ['converter_download_08','Download 08 — Daily Report','Allow Daily Report binary/CSV output'],
 
     ['converter_upload_10','Upload 10 — Column Extractor','Allow any Excel file to be opened in Column Extractor'],
-    ['converter_download_10','Download 10 — Extracted File','Allow Column Extractor XLSB/XLSX/CSV download']
+    ['converter_download_10','Download 10 — Extracted File','Allow Column Extractor XLSB/XLSX/CSV download'],
+    ['converter_upload_11','Upload 11 — Finished Fabric Slow Moving','Allow Slow Moving source file upload'],
+    ['converter_download_11','Download 11 — Slow Moving','Allow Slow Moving.xlsb output']
   ]},
   {key:'converter_close',title:'Converter Studio — Close Order GMT & Delivery Status',icon:'CO',desc:'Requires Converter Studio Access. All three upload permissions and output permission are independently controlled.',items:[
     ['converter_close_upload_01','Close Order · Upload 01 — PMC Monitoring','Allow extracted PMC monitoring file'],
@@ -9147,7 +9151,7 @@ const CONVERTER_TOOLS=[
     label:'Production Data Consolidation',
     short:'Production Converter',
     description:'Predefined textile production consolidation, extraction and lightweight binary export.',
-    src:'converter_studio.html?tool=production_data',
+    src:'converter_studio.html?tool=production_data&v=114',
     badge:'LIVE'
   },
   {
