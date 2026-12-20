@@ -2996,6 +2996,11 @@ body.dark-mode .sm-monitor-head,body.dark-mode .sm-metric-card,body.dark-mode .s
 
 /* ================= v56 PMC1 Urgent booking detail ================= */
 .lpd-action-col{width:58px!important;min-width:58px!important;text-align:center!important;padding-left:3px!important;padding-right:3px!important}
+.v115-nrfd-btn{display:inline-flex;align-items:center;gap:4px;justify-content:flex-end;background:#e6f4ff;border:1px solid #92bfd8;color:#135f86;border-radius:4px;padding:3px 5px;cursor:pointer;font:inherit;font-weight:800;white-space:nowrap}
+.v115-nrfd-btn:hover,.v115-nrfd-btn:focus-visible{background:#d3eafa;border-color:#337eaa;outline:2px solid #79b5d6;outline-offset:1px}.v115-nrfd-btn b{font-size:10px}.v115-nrfd-plain{white-space:nowrap}
+.v115-nrfd-meta{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 9px}.v115-nrfd-meta>div{padding:6px 12px;min-width:100px;background:var(--card);border:1px solid var(--line);border-radius:5px}.v115-nrfd-meta small{display:block;color:var(--muted);font-size:9px;font-weight:700}.v115-nrfd-meta strong{display:block;font-size:12px;color:var(--ink);overflow-wrap:anywhere}
+.v115-nrfd-scroll{overflow:auto;max-height:73vh;border:1px solid var(--line);border-radius:5px;background:var(--card)}.v115-nrfd-scroll table{width:100%;border-collapse:collapse;min-width:1020px;font-size:11px}.v115-nrfd-scroll thead th{position:sticky;top:0;z-index:2;background:#145f50;color:white;padding:8px 7px;font-weight:700;text-align:left;white-space:normal}.v115-nrfd-scroll td{border-bottom:1px solid var(--line);padding:6px 7px;white-space:nowrap;vertical-align:top}.v115-nrfd-scroll tr:nth-child(even){background:rgba(110,170,150,.07)}.v115-nrfd-scroll td.num,.v115-nrfd-scroll th.num{text-align:right;font-variant-numeric:tabular-nums}.v115-nrfd-scroll .v115-nrfd-wrap{white-space:normal;min-width:135px;max-width:320px;overflow-wrap:anywhere}.v115-nrfd-scroll tr:hover{background:rgba(90,162,140,.13)}
+body.dark-mode .v115-nrfd-btn{background:#173744;color:#a5d9ef;border-color:#476e81}body.dark-mode .v115-nrfd-btn:hover{background:#24495b}body.dark-mode .v115-nrfd-scroll thead th{background:#155546}
 .lpd-action-btn{min-width:43px;height:24px;padding:0 6px;border:1px solid #b9ccc4;border-radius:5px;background:#f7faf9;color:#17664c;font-size:7.4px;font-weight:900;cursor:pointer;white-space:nowrap}
 .lpd-action-btn:hover{background:#e8f5ef;border-color:#63a98f}.lpd-action-btn.ott.has-fail{background:#fff1ed;border-color:#e8b1a5;color:#bd4938}
 .lpd-action-btn.details.has-data{background:#e6f4ff;border-color:#9cc9e8;color:#176c9a}.lpd-action-btn.details:not(.has-data){color:#8b9692;background:#f4f6f5}
@@ -4072,7 +4077,7 @@ const MENU_DEFS=[
 ];
 const DATA_UPLOAD_PERMISSION_KEYS=[
   'upload_dyeing','upload_knitting','upload_finishing','upload_delivery','upload_yarn','upload_chemical','upload_etl','upload_targets',
-  'upload_ott_yarn','upload_ott_knitting','upload_ott_dyeing','upload_ott_delivery','upload_ott_lock','upload_lock_details','upload_pmc_urgent','upload_daily_summary','upload_order_closure','upload_breakdown_finishing','upload_breakdown_dyeing','upload_sales_update'
+  'upload_ott_yarn','upload_ott_knitting','upload_ott_dyeing','upload_ott_delivery','upload_ott_lock','upload_lock_details','upload_pmc_urgent','upload_daily_summary','upload_order_closure','upload_breakdown_finishing','upload_breakdown_dyeing','upload_sales_update','upload_slow_moving'
 ];
 const CONVERTER_PERMISSION_KEYS=[
   'converter_upload_01','converter_download_01_urgent','converter_download_01_clean',
@@ -4087,7 +4092,7 @@ const CONVERTER_PERMISSION_KEYS=[
   'converter_cp_upload_01','converter_cp_upload_02','converter_cp_upload_03','converter_cp_upload_04','converter_cp_upload_05','converter_cp_upload_06','converter_cp_download'
 ];
 const DEFAULT_PERMISSIONS={
-  sales_dashboard:false,sales_orders:false,upload_sales_update:false,load_delivery:false,
+  sales_dashboard:false,sales_orders:false,upload_sales_update:false,load_delivery:false,upload_slow_moving:false,
   overview:true,dyeing:true,knitting:true,finishing:true,delivery:true,yarn:true,chemical:true,etl:true,
   ott_yarn:true,ott_knitting:true,ott_dyeing:true,ott_delivery:true,ott_lock:true,ott_booking:true,ott_overall:true,
   lock_board:true,lock_event:true,daily_summary:true,data:false,days_setup:false,target_setup:false,converter:false,order_closure:false,upload_order_closure:false,breakdown_finishing:false,upload_breakdown_finishing:false,breakdown_dyeing:false,upload_breakdown_dyeing:false,
@@ -6441,7 +6446,8 @@ const USER_PERMISSION_GROUPS=[
   ]},
   {key:'data_lock',title:'Data Management — Lock Plan Details',icon:'LP↑',desc:'Lock Plan Details also feeds Lock Plan OTT automatically',items:[
     ['upload_lock_details','Upload Lock Plan Details','Upload / replace Lock Plan Details.xlsx and generate Lock Plan OTT'],
-    ['upload_pmc_urgent','Upload PMC1 Urgent Data','Upload / replace PMC1_Urgent_Filtered_Export.xlsx']
+    ['upload_pmc_urgent','Upload PMC1 Urgent Data','Upload / replace PMC1_Urgent_Filtered_Export.xlsx'],
+    ['upload_slow_moving','Upload Slow Moving','Upload / replace the Slow Moving.xlsb NRFD detail source']
   ]},
   {key:'breakdown_access',title:'M/C Breakdown',icon:'MC',desc:'Finishing and Dyeing machine capacity loss and shared source upload',items:[['breakdown_finishing','Finishing Breakdown','View and export breakdown dashboard'],['upload_breakdown_finishing','Upload Finishing Breakdown','Upload / replace Format 02 workbook'],['breakdown_dyeing','Dyeing Breakdown','View and export Dyeing breakdown dashboard'],['upload_breakdown_dyeing','Upload Dyeing Breakdown','Upload / replace Dyeing Machine Breakdown workbook']]},
   {key:'order_closure_access',title:'Order Closure Updates',icon:'OC',desc:'Shared order closure dashboard and independent source upload permission',items:[
@@ -7518,6 +7524,11 @@ function v106EventRows(){
   })
 }
 function v106EventProgramFilter(row){return row.ProgramType||'Solid'}
+// V115 Board uses original Lock Plan fields plus authorized Delivery Load program type.
+function v115BoardRows(){
+  const permitted=canAccess('lock_board'),load=permitted?state.v111EventLoads:null,programs=permitted?state.v106EventPrograms:null;
+  return lpdEvents().map(r=>{const key=v106BookingKey(r.BookingNo);return {...r,ProgramType:v106ProgramType(load?.get(key)?.ProgramType??programs?.get(key))||'Solid'}})
+}
 function lpdDefaultFilters(){
   const now=new Date(),key=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`,first=new Date(now.getFullYear(),now.getMonth(),1),yesterday=new Date(now);
   yesterday.setDate(now.getDate()-1);yesterday.setHours(0,0,0,0);
@@ -7592,12 +7603,12 @@ function lpdBalanceMatch(row,selected){
 }
 function lpdFilteredRows(mode='board'){
   lpdEnsureFilters();const f=state.lockDetailFilters;
-  return lpdDateContextRows(mode==='event'?v106EventRows():lpdEvents()).filter(r=>{
+  return lpdDateContextRows(mode==='event'?v106EventRows():v115BoardRows()).filter(r=>{
     if(mode==='event'&&!lpdBalanceMatch(r,f.balance))return false;
     if(!lpdMatch(r.Event,f.event))return false;
     if(mode==='event'&&!lpdMatch(r.BookingNo,f.booking))return false;
     if(!lpdMatch(r.Floor,f.floor))return false;
-    if(mode==='event'&&!lpdMatch(v106EventProgramFilter(r),f.programType))return false;
+    if(!lpdMatch(v106EventProgramFilter(r),f.programType))return false;
     if(!lpdMatch(r.PMC,f.pmc))return false;
     if(!lpdMatch(r.Buyer,f.buyer))return false;
     if(!lpdMatch(lpdClassifyOTD(r),f.otd))return false;
@@ -7950,6 +7961,74 @@ function lpdFilteredSummaryHTML(rows){
   const items=lpdFilteredBookingSummary(rows);
   return `<div class="v94-lpd-summary" role="group" aria-label="Totals for all filtered unique bookings" title="Filtered totals, once per booking; START and END are not double-counted. Quantities use source units.">${items.map(x=>`<div class="v94-lpd-total" title="${esc(x.label)}: ${esc(lpdQty(x.value))}"><span>${esc(x.label)}</span><b>${esc(lpdQty(x.value))}</b></div>`).join('')}</div>`
 }
+// V115 — shared Slow Moving source, matched by exact normalized Order No.
+const V115_SLOW_HEADERS=Object.freeze(['Order No.','Batch No','Color','Fabric Construction','Fabric Details','Net Received Qty Kg','Net Received Qty Pcs','Net Received Qty Yds','Aging','Reason']);
+const V115_SLOW_MAX_MB=30;
+const v115SlowNormHeader=v=>String(v??'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+function v115SlowParse(wb){
+  const names=wb.SheetNames||Object.keys(wb.Sheets||{}),preferred=names.find(n=>v115SlowNormHeader(n)==='slowmoving');
+  const candidates=preferred?[preferred,...names.filter(n=>n!==preferred)]:names;
+  for(const name of candidates){
+    const sheet=wb.Sheets?.[name];if(!sheet)continue;
+    const a=XLSX.utils.sheet_to_json(sheet,{header:1,range:0,defval:null,raw:true,blankrows:true});
+    const header=(a[0]||[]).map(v115SlowNormHeader),idx=V115_SLOW_HEADERS.map(h=>header.indexOf(v115SlowNormHeader(h)));
+    if(idx.some(i=>i<0))continue;
+    const rows=[];let skipped=0;
+    for(const row of a.slice(1)){
+      if(!v106BookingKey(row[idx[0]])){if(row.some(v=>v!=null&&String(v).trim()!==''))skipped++;continue}
+      rows.push(idx.map(i=>row[i]??null));
+    }
+    return {headers:[...V115_SLOW_HEADERS],rows,sourceSheet:name,skipped}
+  }
+  throw Error('Missing required columns: choose Slow Moving.xlsb with the ten converter output headers in row 1, including Order No., Batch No, quantities, Aging and Reason.');
+}
+function v115SlowMap(rows){
+  const map=new Map();
+  for(const r of rows||[]){
+    if(!Array.isArray(r))continue;
+    const key=v106BookingKey(r[0]);if(!key)continue;
+    if(!map.has(key))map.set(key,[]);map.get(key).push(r)
+  }
+  return map
+}
+function v115SlowRowsForBooking(booking){
+  if(!canAccess('lock_event'))return [];
+  return state.v115SlowRows?.get(v106BookingKey(booking))||[]
+}
+function v115NrfdCell(r,i){
+  const count=v115SlowRowsForBooking(r.BookingNo).length,label=lpdQty(r.NRFD);
+  return count?`<button type="button" class="v115-nrfd-btn" data-nrfd-popup="${i}" title="View ${count} matching Slow Moving row(s)" aria-label="NRFD ${esc(label)} — view ${count} matching Slow Moving rows"><span>${esc(label)}</span><b aria-hidden="true">↗</b></button>`:`<span class="v115-nrfd-plain" title="No matching Slow Moving record">${esc(label)}</span>`
+}
+function v115NrfdPopupHTML(){
+  return `<div class="pmc-urgent-popup v115-nrfd-popup hidden" id="v115NrfdPopup" role="dialog" aria-modal="true" aria-labelledby="v115NrfdTitle"><div class="pmc-urgent-popup-card">
+    <div class="pmc-urgent-popup-head"><div><span>SLOW MOVING · NRFD DETAIL</span><h3 id="v115NrfdTitle">Booking details</h3></div><button id="v115NrfdClose" type="button" aria-label="Close NRFD details">×</button></div>
+    <div class="pmc-urgent-popup-body" id="v115NrfdBody"></div>
+  </div></div>`
+}
+function v115NrfdPopupBody(booking,rows){
+  const meta=state.data?.slowMoving?.meta||{};
+  return `<div class="v115-nrfd-meta"><div><small>Booking No.</small><strong>${esc(booking)}</strong></div><div><small>Matching rows</small><strong>${rows.length.toLocaleString()}</strong></div><div><small>Source</small><strong>${esc(meta.fileName||'Slow Moving.xlsb')}</strong></div></div>
+    <div class="v115-nrfd-scroll"><table><thead><tr>${V115_SLOW_HEADERS.map((h,i)=>`<th class="${i>=5&&i<=8?'num':''}">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${V115_SLOW_HEADERS.map((h,i)=>`<td class="${i>=5&&i<=8?'num':''} ${i===4||i===9?'v115-nrfd-wrap':''}">${esc(r[i]==null||r[i]===''?'—':r[i])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+}
+function openV115NrfdPopup(row,trigger){
+  if(!row||!canAccess('lock_event'))return;
+  const rows=v115SlowRowsForBooking(row.BookingNo),modal=$('#v115NrfdPopup'),body=$('#v115NrfdBody'),title=$('#v115NrfdTitle');
+  if(!rows.length||!modal||!body||!title)return;
+  title.textContent=`Booking ${row.BookingNo} — NRFD`;
+  body.innerHTML=v115NrfdPopupBody(row.BookingNo,rows);
+  state.v115NrfdTrigger=trigger||null;modal.classList.remove('hidden');$('#v115NrfdClose')?.focus()
+}
+function closeV115NrfdPopup(){
+  $('#v115NrfdPopup')?.classList.add('hidden');if($('#v115NrfdBody'))$('#v115NrfdBody').innerHTML='';
+  state.v115NrfdTrigger?.focus?.();state.v115NrfdTrigger=null
+}
+function bindV115NrfdPopups(){
+  $$('[data-nrfd-popup]').forEach(b=>b.onclick=()=>openV115NrfdPopup(state.lpdPopupRows?.[Number(b.dataset.nrfdPopup)],b));
+  const modal=$('#v115NrfdPopup');if(!modal)return;
+  $('#v115NrfdClose').onclick=closeV115NrfdPopup;
+  modal.onclick=e=>{if(e.target===modal)closeV115NrfdPopup()};
+  modal.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();closeV115NrfdPopup()}}
+}
 function lpdDetailTable(rows,limit=600){
   const sorted=rows.slice().sort((a,b)=>(a.LockPlan||'9999').localeCompare(b.LockPlan||'9999')||a.BookingNo.localeCompare(b.BookingNo,undefined,{numeric:true})).slice(0,limit);
   state.lpdPopupRows=sorted;
@@ -7962,7 +8041,7 @@ function lpdDetailTable(rows,limit=600){
       <td>${esc(r.LockPlan?lpdDateLabel(r.LockPlan):(r.LockPlanRaw||'—'))}</td><td class="actual-col">${esc(actual)}</td><td class="num delay-col">${delay===null?'—':delay}</td>
       <td class="${st==='FAIL'?'fail':st==='PASS'?'pass':''}"><span class="lock-badge ${st.toLowerCase()}">${esc(st)}</span></td>
       <td class="num">${esc(lpdQty(r.BookingQty))}</td><td class="num">${esc(lpdQty(r.DeliveryQty))}</td><td class="num">${esc(lpdQty(r.DeliveryBal))}</td>
-      <td class="num">${esc(lpdQty(r.RFD))}</td><td class="num">${esc(lpdQty(r.NRFD))}</td><td class="num">${esc(lpdQty(r.WIP))}</td>
+      <td class="num">${esc(lpdQty(r.RFD))}</td><td class="num">${v115NrfdCell(r,i)}</td><td class="num">${esc(lpdQty(r.WIP))}</td>
       <td class="num">${esc(lpdQty(r.KnitOk))}</td><td class="num">${esc(lpdQty(r.KnitBal))}</td><td class="num">${esc(lpdQty(r.DyeOk))}</td><td class="num">${esc(lpdQty(r.DyeBal))}</td>
       <td>${esc(r.Status||'—')}</td>
       <td class="lpd-action-col"><button class="lpd-action-btn ott ${hasInfo?'has-fail':''}" type="button" data-lpd-popup="${i}" title="Show event reason, responsibility and departmental OTT status">OTT</button></td>
@@ -7986,7 +8065,7 @@ function lpdDetailTable(rows,limit=600){
   ${rows.length>limit?`<div class="note">Showing first ${limit.toLocaleString()} of ${rows.length.toLocaleString()} filtered event rows.</div>`:''}`
 }
 function lpdFilterPanel(mode='board'){
-  lpdEnsureFilters();const eventMode=mode==='event',all=eventMode?v106EventRows():lpdEvents(),f=state.lockDetailFilters,
+  lpdEnsureFilters();const eventMode=mode==='event',all=eventMode?v106EventRows():v115BoardRows(),f=state.lockDetailFilters,
         title=eventMode?'Event Detail':'Lock Plan Details Board',
         actions=eventMode?`<button class="btn" id="lpdExportBtn" type="button">Export CSV</button><button class="btn primary" id="lpdDetailsExportBtn" type="button" title="Download Details popup records for all filtered bookings">Details CSV</button>`
           :`<button class="btn" id="lpdExportBtn" type="button">Export CSV</button><button class="btn primary" id="lpdManagementBtn" type="button">▣ Management View</button>`;
@@ -8004,7 +8083,7 @@ function lpdFilterPanel(mode='board'){
     booking:['lpdBooking','Booking No.',r=>r.BookingNo,'BookingNo',true]
   };
   const sequence=eventMode?['balance','actual','otd','floor','programType','pmc','buyer','event','week','status','responsible','reason','booking']:
-    ['actual','event','floor','pmc','buyer','otd','reason','responsible','week','status'];
+    ['actual','event','floor','programType','pmc','buyer','otd','reason','responsible','week','status'];
   const pickers=sequence.map(key=>{
     if(key==='balance'){
       // Keep all five status options available, even when no rows currently match.
@@ -8029,13 +8108,14 @@ function lpdFilterPanel(mode='board'){
       ${pickers}
       <div class="filter-group filter-controls-group"><span class="mini-label">FILTERS</span><div class="filter-control-buttons"><button class="btn" id="lpdResetBtn" type="button">Reset all</button><button class="btn filter-toggle-btn" id="lpdFilterToggle" type="button">Hide Filters</button></div></div>
     </div>
-    <div class="lock-filter-note"><b>Filter sequence:</b> Month → Lock Plan Date Range → ${eventMode?'Balance → Actual → OTD → Floor → Program type → PMC → Buyer → Event → Week → Status → Responsible → Detail Reason → Booking No.':'Actual → Event → Floor → PMC → Buyer → OTD → Detail Reason → Responsible → Week → Status'}. Every later filter only shows values still valid after the filters before it.</div>
+    <div class="lock-filter-note"><b>Filter sequence:</b> Month → Lock Plan Date Range → ${eventMode?'Balance → Actual → OTD → Floor → Program type → PMC → Buyer → Event → Week → Status → Responsible → Detail Reason → Booking No.':'Actual → Event → Floor → Program type → PMC → Buyer → OTD → Detail Reason → Responsible → Week → Status'}. Every later filter only shows values still valid after the filters before it.</div>
   </div>`
 }
 
 function lpdBindFilters(mode='board'){
   const pairs=[['lpdMonth','month'],['lpdActual','actual'],['lpdEvent','event'],['lpdFloor','floor'],['lpdPMC','pmc'],['lpdBuyer','buyer'],['lpdOTD','otd'],['lpdReason','reason'],['lpdResponsible','responsible'],['lpdWeek','week'],['lpdStatus','status']];
-  if(mode==='event')pairs.push(['lpdBalance','balance'],['lpdProgramType','programType'],['lpdBooking','booking']);
+  pairs.push(['lpdProgramType','programType']);
+  if(mode==='event')pairs.push(['lpdBalance','balance'],['lpdBooking','booking']);
   pairs.forEach(([id,key])=>lpdBindPicker(id,key));
   if($('#lpdLockFrom'))$('#lpdLockFrom').onchange=()=>{state.lockDetailFilters.lockPlanFrom=$('#lpdLockFrom').value;render()};
   if($('#lpdLockTo'))$('#lpdLockTo').onchange=()=>{state.lockDetailFilters.lockPlanTo=$('#lpdLockTo').value;render()};
@@ -8260,12 +8340,12 @@ function bindLpdReasonPopups(){
 function renderLockPlanEventDetail(){
   metricCardSet([]);lpdEnsureFilters();
   const all=lpdEvents();
-  $('#content').innerHTML=`<div class="lock-detail-page lock-event-only">${lpdFilterPanel('event')}<div id="lpdBody"></div>${lpdReasonPopupHTML()}${pmcUrgentPopupHTML()}${lpdMeetingZoomHTML()}</div>`;lpdBindFilters('event');
+  $('#content').innerHTML=`<div class="lock-detail-page lock-event-only">${lpdFilterPanel('event')}<div id="lpdBody"></div>${lpdReasonPopupHTML()}${pmcUrgentPopupHTML()}${v115NrfdPopupHTML()}${lpdMeetingZoomHTML()}</div>`;lpdBindFilters('event');
   const body=$('#lpdBody');
   if(!all.length){body.innerHTML='<div class="alert">No Lock Plan Details data uploaded yet. Go to Data Management → Lock Plan Details Data Upload and upload <b>Lock Plan Details.xlsx</b>.</div>';return}
   const rows=lpdFilteredRows('event');
   body.innerHTML=`<div class="panel lock-detail-table lock-event-direct">${lpdDetailTable(rows)}</div>`;
-  bindLpdReasonPopups();bindPmcUrgentPopups();bindLpdMeetingSelection()
+  bindLpdReasonPopups();bindPmcUrgentPopups();bindV115NrfdPopups();bindLpdMeetingSelection()
 }
 function exportLockPlanDetailsCSV(mode=(state.tab==='lock_event'?'event':'board')){
   const rows=lpdFilteredRows(mode);if(!rows.length)return;
@@ -8351,6 +8431,25 @@ function openLockPlanDetailsSnapshot(){
     if(status)status.textContent='';
     modal.classList.remove('hidden');document.body.style.overflow='hidden'
   }catch(e){alert('Unable to open Lock Plan Details management view: '+e.message)}
+}
+async function handleV115SlowUpload(){
+  if(!state.profile||state.profile.active===false||!effectivePermissions().upload_slow_moving)return;
+  const file=$('#v115SlowFile')?.files?.[0],status=$('#v115SlowStatus'),button=$('#v115SlowUpload');if(!status||!button)return;
+  if(!file){status.textContent='Choose Slow Moving.xlsb first.';return}
+  if(!file.size||file.size>V115_SLOW_MAX_MB*1024*1024){status.textContent=`Choose a non-empty workbook up to ${V115_SLOW_MAX_MB} MB.`;return}
+  button.disabled=true;
+  try{
+    status.textContent='Checking Slow Moving source security…';
+    const ready=await sb.rpc('v115_slow_moving_ready');
+    if(ready.error||ready.data!==true)throw Error('Run v115_slow_moving_and_board_program_type.sql in Supabase first.');
+    status.textContent='Reading and validating Slow Moving workbook…';
+    const parsed=v115SlowParse(XLSX.read(await file.arrayBuffer(),{type:'array'})),bookings=v115SlowMap(parsed.rows).size;
+    if(!confirm(`Publish ${parsed.rows.length.toLocaleString()} rows for ${bookings.toLocaleString()} bookings? This replaces only Slow Moving.${parsed.skipped?` ${parsed.skipped} row(s) without Order No. will not be included.`:''}`)){status.textContent='Cancelled. Existing source retained.';return}
+    const now=new Date().toISOString(),meta={fileName:file.name,uploadedAt:now,rows:parsed.rows.length,bookings,sourceSheet:parsed.sourceSheet,skipped:parsed.skipped};
+    status.textContent='Publishing Slow Moving source…';
+    await saveDashboardSource('slow_moving',file.name,{slowMoving:{headers:parsed.headers,rows:parsed.rows,meta}},now);
+    await loadData();if($('#v115SlowStatus'))$('#v115SlowStatus').textContent=`Published ${parsed.rows.length.toLocaleString()} rows successfully.`
+  }catch(e){status.textContent=uploadErrorMessage(e,'Slow Moving upload')}finally{button.disabled=false}
 }
 async function handleLockPlanDetailsUpload(){
   const inp=$('#lockPlanDetailsFileInput'),f=inp?.files?.[0],st=$('#lockPlanDetailsUploadStatus');
@@ -9990,11 +10089,13 @@ function renderData(){
   const lockSource=sourceCard({perm:'upload_lock_details',title:'Lock Plan Details',group:'ops',icon:'LP',workbook:'Lock Plan Details.xlsx',sheets:'Sheet: Data • detailed Start/End event source',maxMb:MAX_LOCK_PLAN_DETAILS_MB,inputId:'lockPlanDetailsFileInput',buttonId:'lockPlanDetailsUploadBtn',statusId:'lockPlanDetailsUploadStatus',buttonText:'Upload / Replace',fileName:lockDetailMeta.fileName,updated:lockDetailMeta.uploadedAt,periodText:period(lockDetailMeta),loaded:!!(lockDetailMeta.fileName||(lockDetails.events||[]).length),pills:[`${(lockDetailMeta.eventRows||0).toLocaleString()} events`,`${(lockDetailMeta.bookings||0).toLocaleString()} bookings`],note:`Feeds Lock Plan Details boards + automatically generates Lock Plan OTT.${lockDetailMeta.actualTo?` Actual data through ${lockDetailMeta.actualTo}.`:''}`});
   const pmcUrgentSource=sourceCard({perm:'upload_pmc_urgent',title:'PMC1 Urgent Data',group:'ops',icon:'PMC',workbook:'PMC1_Urgent_Filtered_Export.xlsx',sheets:'Sheet: PMC1_Urgent • booking/batch operational detail',maxMb:MAX_PMC_URGENT_MB,inputId:'pmcUrgentFileInput',buttonId:'pmcUrgentUploadBtn',statusId:'pmcUrgentUploadStatus',buttonText:'Upload / Replace',fileName:pmcUrgentMeta.fileName,updated:pmcUrgentMeta.uploadedAt,periodText:period(pmcUrgentMeta),loaded:!!(pmcUrgentMeta.fileName||(pmcUrgent.rows||[]).length),pills:[`${(pmcUrgentMeta.rows||0).toLocaleString()} rows`,`${(pmcUrgentMeta.bookings||0).toLocaleString()} bookings`,`${(pmcUrgentMeta.batches||0).toLocaleString()} batches`],note:'Used by Event Detail → Details popup. Matching is by Booking No.'});
 
+  const slowMeta=d.slowMoving?.meta||{};
+  const slowSource=(p.lock_event===true||p.upload_slow_moving===true)?sourceCard({perm:'upload_slow_moving',title:'Slow Moving',group:'ops',icon:'NRFD',workbook:'Slow Moving.xlsb',sheets:'Row 1 headers • Order No. → Event Detail Booking No.',maxMb:V115_SLOW_MAX_MB,inputId:'v115SlowFile',buttonId:'v115SlowUpload',statusId:'v115SlowStatus',buttonText:'Upload / Replace',fileName:slowMeta.fileName,updated:slowMeta.uploadedAt,loaded:!!slowMeta.uploadedAt,pills:[`${(slowMeta.rows||0).toLocaleString()} rows`,`${(slowMeta.bookings||0).toLocaleString()} bookings`],note:'Enables NRFD matching-row details. Does not change NRFD quantities.'}):'';
   const closureMeta=d.orderClosure?.meta||{},closureRows=d.orderClosure?.rows||[];
   const closureSource=sourceCard({perm:'upload_order_closure',title:'Order Closure Updates',group:'ops',icon:'OC',workbook:'Close Order GMT & Delivery Status.xlsb',sheets:'Output file • Work Order, Buyer, Status, Completion Date, Type, Gmts (Pcs), Delivered, Order Type',maxMb:MAX_ORDER_CLOSURE_MB,inputId:'orderClosureFileInput',buttonId:'orderClosureUploadBtn',statusId:'orderClosureUploadStatus',buttonText:'Upload / Replace',fileName:closureMeta.fileName,updated:closureMeta.uploadedAt,periodText:period(closureMeta),loaded:!!closureRows.length,pills:[`${closureRows.length.toLocaleString()} orders`,`${closureMeta.buyers||0} buyers`,`${closureMeta.complete||0} complete`,`${closureMeta.urgent||0} urgent`],note:'Shared saved source for Order Closure Updates; replaces only this source.'});
   const loadedKpi=kpiSources.filter(x=>x.includes('data-loaded="1"')).length;
   const loadedOtt=ottSources.filter(x=>x.includes('data-loaded="1"')).length;
-  const loadedOps=[dailySource,lockSource,pmcUrgentSource].filter(x=>x&&x.includes('data-loaded="1"')).length;
+  const loadedOps=[dailySource,lockSource,pmcUrgentSource,slowSource].filter(x=>x&&x.includes('data-loaded="1"')).length;
   const combinedRows=OTT_SOURCE_TABS.reduce((n,t)=>n+ottSource(t).length,0);
   const overallOtt=(p.data===true||state.profile?.role==='admin'||ottSources.length)?autoCard({
     title:'Overall OTT',group:'ott',icon:'AUTO',
@@ -10007,7 +10108,7 @@ function renderData(){
     <div class="dm-source-grid">${cards.join('')}</div>
   </section>`:'';
 
-  const opsCards=[dailySource,lockSource,pmcUrgentSource].filter(Boolean);
+  const opsCards=[dailySource,lockSource,pmcUrgentSource,slowSource].filter(Boolean);
   const kpiSection=section('dmKpiSection','kpi','KPI Board Data','Department production, quality, utilization and target source files.',kpiSources,`${loadedKpi}/${kpiSources.length} loaded`);
   const ottCardsForSection=[...ottSources,overallOtt].filter(Boolean);
   const ottSection=section('dmOttSection','ott','OTT Board Data','Four direct OTT uploads + Lock Plan OTT automatically extracted from Lock Plan Details + Overall OTT.',ottCardsForSection,`${loadedOtt}/5 ready`);
@@ -10079,6 +10180,8 @@ function renderData(){
   bind('ottDeliveryUploadBtn','upload_ott_delivery',()=>handleOTTUpload('ott_delivery','ottDeliveryFileInput','ottDeliveryUploadStatus'));
   bind('lockPlanDetailsUploadBtn','upload_lock_details',handleLockPlanDetailsUpload);
   bind('pmcUrgentUploadBtn','upload_pmc_urgent',handlePmcUrgentUpload);
+  bind('v115SlowUpload','upload_slow_moving',handleV115SlowUpload);
+  if($('#v115SlowFile'))$('#v115SlowFile').accept='.xlsb,.xlsx,.xlsm,.xls';
   const closureInput=$('#orderClosureFileInput');if(closureInput)closureInput.accept='.xlsb,.xlsx,.xls,.xlsm,.csv';
   bind('bdUploadBtn','upload_breakdown_finishing',handleBreakdownUpload);
   bind('db86Upload','upload_breakdown_dyeing',handleDyeingBreakdownUpload);
@@ -10740,7 +10843,7 @@ const sb=supabase.createClient(window.APP_CONFIG.SUPABASE_URL,window.APP_CONFIG.
 const DASHBOARD_SOURCE_ROWS={
   main:1,daily:2,
   dyeing:10,knitting:11,finishing:12,delivery:13,yarn:14,chemical:15,etl:16,targets:17,
-  ott_yarn:20,ott_knitting:21,ott_dyeing:22,ott_delivery:23,ott_lock:24,lock_details:25,pmc_urgent:26,days_setup:27,order_closure:28,target_setup:29,breakdown_finishing:30,breakdown_dyeing:31,sales_update:32,delivery_load:33
+  ott_yarn:20,ott_knitting:21,ott_dyeing:22,ott_delivery:23,ott_lock:24,lock_details:25,pmc_urgent:26,days_setup:27,order_closure:28,target_setup:29,breakdown_finishing:30,breakdown_dyeing:31,sales_update:32,delivery_load:33,slow_moving:34
 };
 const DASHBOARD_SOURCE_IDS=Object.values(DASHBOARD_SOURCE_ROWS);
 function dashboardSourceRowId(key){return DASHBOARD_SOURCE_ROWS[key]||null}
@@ -10821,7 +10924,7 @@ async function saveDashboardSource(key,fileName,payload,now=new Date().toISOStri
 function emptyDashboardData(){
   return{
     sheets:Object.fromEntries([...REQUIRED_SHEETS,...DYEING_SHEETS,...KNITTING_SHEETS,...FINISHING_SHEETS,...DELIVERY_SHEETS,...YARN_DYEING_SHEETS,...CHEMICAL_LAB_SHEETS,...ETL_SHEETS].map(s=>[s,[]])),
-    departmentFiles:{},targets:[],ottSources:{},lockPlanDetails:{events:[],meta:{}},pmcUrgent:{rows:[],meta:{}},dailySummary:{rows:[],meta:{}},daysSetup:{rows:[],meta:{}},orderClosure:{rows:[],meta:{}},monthlyTargets:{months:{},meta:{}},finishingBreakdown:null,dyeingBreakdown:null,salesUpdate:null,deliveryLoad:null,
+    departmentFiles:{},targets:[],ottSources:{},lockPlanDetails:{events:[],meta:{}},pmcUrgent:{rows:[],meta:{}},dailySummary:{rows:[],meta:{}},daysSetup:{rows:[],meta:{}},orderClosure:{rows:[],meta:{}},monthlyTargets:{months:{},meta:{}},finishingBreakdown:null,dyeingBreakdown:null,salesUpdate:null,deliveryLoad:null,slowMoving:null,
     fileName:'No workbook uploaded',uploadedAt:null
   }
 }
@@ -10841,6 +10944,7 @@ function mergeDashboardSource(target,payload){
   if(payload.dyeingBreakdown)target.dyeingBreakdown=payload.dyeingBreakdown;
   if(payload.salesUpdate)target.salesUpdate=payload.salesUpdate;
   if(payload.deliveryLoad)target.deliveryLoad=payload.deliveryLoad;
+  if(payload.slowMoving)target.slowMoving=payload.slowMoving;
   return target
 }
 
@@ -10915,19 +11019,21 @@ async function handleTargetUpload(){
     st.textContent=`Target file published successfully: ${sourceRows} source rows read, ${targets.length} dashboard KPI targets mapped.`;await loadData()
   }catch(e){st.textContent=uploadErrorMessage(e,'Target upload')}
 }
-function mainDashboardData(){const src=state.data||{},out={...src};delete out.dailySummary;delete out.monthlyTargets;delete out.salesUpdate;delete out.deliveryLoad;return out}
+function mainDashboardData(){const src=state.data||{},out={...src};delete out.dailySummary;delete out.monthlyTargets;delete out.salesUpdate;delete out.deliveryLoad;delete out.slowMoving;return out}
 async function loadProfile(user){const {data,error}=await sb.from('profiles').select('id,display_name,role,permissions,active').eq('id',user.id).single();if(error)throw error;if(data.active===false)throw new Error('Your dashboard access is disabled. Please contact an administrator.');state.profile=data;return data}
 
 
 async function loadData(){
   const salesAccess=effectivePermissions();const salesAssigned=salesAccess.sales_dashboard||salesAccess.sales_orders||salesAccess.upload_sales_update;
-  const {data:rows,error}=await sb.from('dashboard_data').select('id,file_name,data,uploaded_at').in('id',DASHBOARD_SOURCE_IDS.filter(id=>(id!==DASHBOARD_SOURCE_ROWS.sales_update||salesAssigned)&&(id!==DASHBOARD_SOURCE_ROWS.delivery_load||salesAccess.load_delivery===true)));
+  const {data:rows,error}=await sb.from('dashboard_data').select('id,file_name,data,uploaded_at').in('id',DASHBOARD_SOURCE_IDS.filter(id=>(id!==DASHBOARD_SOURCE_ROWS.sales_update||salesAssigned)&&(id!==DASHBOARD_SOURCE_ROWS.delivery_load||salesAccess.load_delivery===true)&&(id!==DASHBOARD_SOURCE_ROWS.slow_moving||salesAccess.lock_event===true||salesAccess.upload_slow_moving===true)));
   if(error)throw error;
   const decoded=[];
   for(const row of (rows||[])){
     try{
       decoded.push({...row,data:await decodeDashboardPayload(row.data)})
     }catch(e){
+      // An unreadable new detail-only source must not block existing dashboard views.
+      if(Number(row.id)===DASHBOARD_SOURCE_ROWS.slow_moving){console.warn('Slow Moving source unavailable:',e?.message||e);continue}
       throw new Error(`Could not open stored source row ${row.id} (${row.file_name||'unknown'}): ${e?.message||e}`)
     }
   }
@@ -10943,6 +11049,8 @@ async function loadData(){
   if(!byId.has(DASHBOARD_SOURCE_ROWS.sales_update))merged.salesUpdate=await v90sLegacySnapshot();
   const salesPerm=effectivePermissions();if(!(salesPerm.sales_dashboard||salesPerm.sales_orders||salesPerm.upload_sales_update))merged.salesUpdate=null;
   if(!salesPerm.load_delivery)merged.deliveryLoad=null;
+  if(!salesPerm.lock_event&&!salesPerm.upload_slow_moving)merged.slowMoving=null;
+  state.v115SlowRows=salesPerm.lock_event===true?v115SlowMap(merged.slowMoving?.rows):new Map();
   const lockSource=byId.get(DASHBOARD_SOURCE_ROWS.lock_details);
   const v106LockContext=lockSource?.data?.lockPlanDetails?{uploaded_at:lockSource.uploaded_at,bookings:v106LockKeys(lockSource.data.lockPlanDetails.events)}:null;
   let v106EventPrograms=new Map(),v111EventLoads=new Map();
