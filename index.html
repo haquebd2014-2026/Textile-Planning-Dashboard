@@ -8069,6 +8069,9 @@ function renderLockPlanDetailsBoard(){
   const p=(title,note,id,wide=false)=>panel(title,note,`<div class="chart-wrap"><canvas id="${id}"></canvas></div>`,wide,true);
   body.innerHTML=`<div class="lock-management lock-all-chart-board" id="lpdManagementArea">
     <div class="lock-card-grid">${cards}</div>
+    <div class="lock-chart-grid lock-large-charts">
+      ${p('Balance Status','Positive balances • unique bookings per criterion'+(balanceStatus.some(g=>g.known<g.total)?' • unavailable values excluded':''),'lpdBalanceStatusChart',true)}
+    </div>
     <div class="lock-primary-chart-grid">
       ${p('Floor OTD Comparison','START / END / OVERALL OTD • direct labels show Pass/Total and OTD%','lpdFloorChart')}
       ${p('Daily Pass / Fail / Overall Pass Trend','PASS % uses all events • FAIL % uses all events • Overall Pass % uses evaluated Pass+Fail events','lpdDailyRate')}
@@ -8084,7 +8087,6 @@ function renderLockPlanDetailsBoard(){
       ${p('Responsible Department — Fail Events','Fail-event count and share of all failures','lpdResponsibleChart')}
       ${p('Finish Type OTD Performance','START / END / OVERALL • labels show Pass/Total and OTD%','lpdFinishChart')}
       ${panel('Responsible Department — Balance qty', 'Delivery Load • kg • one booking per department'+(balanceGroups.some(g=>V111_BOARD_BALANCES.some(([,field])=>g[field]!==null))?'':' • No matching balance data'),`<div class="chart-wrap" style="min-height:${Math.max(285,balanceGroups.length*51)}px"><canvas id="lpdResponsibleBalanceChart"></canvas></div>`,false,true)}
-      ${p('Balance Status','Positive balances • unique bookings per criterion'+(balanceStatus.some(g=>g.known<g.total)?' • unavailable values excluded':''),'lpdBalanceStatusChart',true)}
     </div>
   </div>`;
 
