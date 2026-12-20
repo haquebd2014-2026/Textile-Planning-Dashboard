@@ -7799,6 +7799,46 @@ function v111ResponsibleBalanceChart(id,groups){
     plugins:[lpdCountLabelPlugin()]});
   state.charts.push(c)
 }
+// V112 — positive balance quantities and booking counts across the filtered board.
+const V112_BALANCE_STATUS_FIELDS=Object.freeze([['Knit Bal','KnitBal'],['Dye Bal','DyeBal'],['Del Bal','DeliveryBal'],['NRFD','NRFD'],['WIP','WIP']]);
+function v112BalanceStatusGroups(rows,load=state.v111EventLoads){
+  const byBooking=new Map();
+  for(const r of rows){
+    const key=v106BookingKey(r.BookingNo);if(!key)continue;
+    // Same event selection rule as the Event Detail's filtered booking summary.
+    const prior=byBooking.get(key),end=r.Event==='END';
+    if(!prior||(end&&prior.Event!=='END')||(end===(prior.Event==='END')&&(r.LockPlan||'')>(prior.LockPlan||'')))byBooking.set(key,r)
+  }
+  return V112_BALANCE_STATUS_FIELDS.map(([label,field])=>{
+    let qty=0,count=0,known=0;
+    for(const [key,r] of byBooking){
+      const value=v111LoadNumber(field==='WIP'?r.WIP:load?.get(key)?.[field]);
+      if(value===null)continue;
+      known++;
+      if(value>0){qty+=value;count++}
+    }
+    // A real zero is distinct from an entirely unavailable balance source.
+    const available=known>0||byBooking.size===0;
+    return {label,qty:available?qty:null,count:available?count:null,known,total:byBooking.size}
+  })
+}
+function v112BalanceStatusChart(id,groups){
+  const ctx=document.querySelector(`canvas#${id}`);if(!ctx)return;
+  const dark=document.body.classList.contains('dark-mode'),grid=dark?'#31453c':'#e7ece9',txt=dark?'#c6d8cf':'#58635e';
+  const format=v=>v==null?'—':Number(v).toLocaleString(undefined,{maximumFractionDigits:2});
+  const datasets=[
+    {label:'Qty (kg)',data:groups.map(g=>g.qty),xAxisID:'xQty',backgroundColor:'#15939b',borderRadius:3,maxBarThickness:19,_countLabels:groups.map(g=>g.qty===null?'':format(g.qty))},
+    {label:'No. of Booking',data:groups.map(g=>g.count),xAxisID:'xCount',backgroundColor:'#285f9a',borderRadius:3,maxBarThickness:19,_countLabels:groups.map(g=>g.count===null?'':format(g.count))}
+  ];
+  const c=new Chart(ctx,{type:'bar',data:{labels:groups.map(g=>g.label),datasets},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{right:58}},
+    plugins:{tpChartValueLabels:{display:false},v83ChartPresentation:false,legend:{position:'bottom',labels:{boxWidth:10,font:{size:10},color:txt}},
+      tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${format(c.raw)}`,afterLabel:c=>{const g=groups[c.dataIndex];return g.known<g.total?`Available: ${g.known}/${g.total} filtered bookings`:''}}}},
+    scales:{xQty:{axis:'x',type:'linear',position:'bottom',beginAtZero:true,grace:'12%',grid:{color:grid},ticks:{font:{size:9},color:txt},title:{display:true,text:'Qty (kg)',color:txt}},
+      xCount:{axis:'x',type:'linear',position:'top',beginAtZero:true,grace:'12%',grid:{drawOnChartArea:false},ticks:{font:{size:9},color:txt,precision:0},title:{display:true,text:'No. of Booking',color:txt}},
+      y:{grid:{display:false},ticks:{font:{size:10},color:txt,autoSkip:false}}}},
+    plugins:[lpdCountLabelPlugin()]});
+  state.charts.push(c)
+}
 function lpdGroupedRateChart(id,groups){
   const ctx=document.querySelector(`canvas#${id}`);if(!ctx)return;
   const dark=document.body.classList.contains('dark-mode'),grid=dark?'#31453c':'#e7ece9',txt=dark?'#c6d8cf':'#58635e',cols=['#15939b','#e77a2f','#285f9a'];
@@ -8017,7 +8057,7 @@ function renderLockPlanDetailsBoard(){
         failArea=lpdGroup(rows,'FailArea').filter(x=>x.label!=='(blank)').sort((a,b)=>b.total-a.total).slice(0,10),
         responsible=lpdGroup(rows.filter(r=>r.Responsible),'Responsible').filter(x=>x.label!=='(blank)').sort((a,b)=>b.rows.filter(r=>r.OTD==='FAIL').length-a.rows.filter(r=>r.OTD==='FAIL').length).slice(0,12),
         finish=lpdGroup(rows,'FinishType').filter(x=>x.label!=='(blank)').sort((a,b)=>b.total-a.total).slice(0,10);
-  const balanceGroups=v111ResponsibleBalanceGroups(rows);
+  const balanceGroups=v111ResponsibleBalanceGroups(rows),balanceStatus=v112BalanceStatusGroups(rows);
   const cards=[
     lpdKpi('Start OTD',pct(ss.rate),`${ss.pass.toLocaleString()} Pass / ${ss.total.toLocaleString()} total events`,'blue'),
     lpdKpi('End OTD',pct(es.rate),`${es.pass.toLocaleString()} Pass / ${es.total.toLocaleString()} total events`,'purple'),
@@ -8044,6 +8084,7 @@ function renderLockPlanDetailsBoard(){
       ${p('Responsible Department — Fail Events','Fail-event count and share of all failures','lpdResponsibleChart')}
       ${p('Finish Type OTD Performance','START / END / OVERALL • labels show Pass/Total and OTD%','lpdFinishChart')}
       ${panel('Responsible Department — Balance qty', 'Delivery Load • kg • one booking per department'+(balanceGroups.some(g=>V111_BOARD_BALANCES.some(([,field])=>g[field]!==null))?'':' • No matching balance data'),`<div class="chart-wrap" style="min-height:${Math.max(285,balanceGroups.length*51)}px"><canvas id="lpdResponsibleBalanceChart"></canvas></div>`,false,true)}
+      ${p('Balance Status','Positive balances • unique bookings per criterion'+(balanceStatus.some(g=>g.known<g.total)?' • unavailable values excluded':''),'lpdBalanceStatusChart',true)}
     </div>
   </div>`;
 
@@ -8058,7 +8099,8 @@ function renderLockPlanDetailsBoard(){
   lpdGroupedRateChart('lpdFailAreaChart',failArea);
   lpdFailShareChart('lpdResponsibleChart',responsible);
   lpdGroupedRateChart('lpdFinishChart',finish);
-  v111ResponsibleBalanceChart('lpdResponsibleBalanceChart',balanceGroups)
+  v111ResponsibleBalanceChart('lpdResponsibleBalanceChart',balanceGroups);
+  v112BalanceStatusChart('lpdBalanceStatusChart',balanceStatus)
 }
 function lpdOttBookingStatusHTML(row){
   const tabs=['ott_yarn','ott_knitting','ott_dyeing','ott_delivery'],key=ottBookingKey(row.BookingNo);
