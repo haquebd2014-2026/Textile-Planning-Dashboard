@@ -1,0 +1,11 @@
+# v74 — Integrated Order Closure Updates
+
+- Replace `index.html` only if v73 SQL and manage-users were already installed. No separate Order Closure HTML file is required. Old `order_closure_dashboard.html` can be removed from GitHub; it is not referenced.
+- If upgrading directly from v72 or earlier, run `order_closure_permission_migration.sql` (after v63/v64 migrations) and redeploy `supabase/functions/manage-users/index.ts` once. These are unchanged from v73. Keep existing config.js and Converter Studio unchanged.
+- Upload through Data Management → Source Upload → Order Closure Updates. The top-level Order Closure Updates menu is the report only. Admin has all permissions; Viewer access and upload are separate, as in v73.
+- The source is still row 28. Only validated eight-field order records and metadata are saved, using the existing gzip compression engine for large payloads. The original workbook is not stored. Existing v73 saved data remains compatible. Upload replaces the same source row without refetching unrelated sources; normal Refresh reloads shared data. The standard Output file sheet is tried first; other matching sheets are supported by fallback.
+- The report uses the existing Chart.js and SheetJS dependencies; ExcelJS is loaded only when formatted XLSX export is requested. No separate iframe/document or duplicated data source. Native shadow DOM confines the report styles and IDs. Print/PDF, covering note, chart filters, summary table and XLSB/XLSX exports remain available. Undated Urgent records remain under completion date filters, following the attachment.
+- Actual live Supabase and CDN exports must be verified after deployment. See final response for validation results.
+
+## Validation
+JavaScript syntax check passed. Offline browser tests with mocked Supabase, SheetJS and Chart.js and the actual demo workbook row fixture passed: seven cards, status/buyer/period/reset filters, navigation and chart cleanup, central upload to row 28, read-only and upload-only Viewer controls, empty-state source navigation, and print visibility. Test payload was about 52 KiB after gzip/base64 compression. Live CDN parsing, chart drawing, real Excel/PDF output, and Supabase execution remain untested.
