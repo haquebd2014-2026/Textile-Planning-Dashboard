@@ -4066,6 +4066,13 @@ const PMC_URGENT_SHEET='PMC1_Urgent';
 const MAX_PMC_URGENT_MB=20;
 const PMC_URGENT_REQUIRED=['Booking No.','Batch','Shade','BPTotal','Issue Date','IssueTotal','Dye Date','Dye Qty','Finish Date','Finish Qty','Delivery Date','T.Delivery','Status','Remarks'];
 const LOCK_PLAN_DETAILS_REQUIRED=['Booking No.','FLOOR','PMC','Buyer','Start','End','A-Start','A-End','S-OTD','E-OTD','Status','Booking','Delivery','Del. Bal','RFD','NRFD','WIP','Knit ok','Knit Bal','Dye Ok','Dye Bal','LS-Remarks/Fail Reason','LS-Dept','LE-Remarks/Fail Reason','LE-Dept','Lock.Start. Month','Lock. End Month','Start Week','End Week','Order Type','Fabric Type','Finish Type','Fail Area'];
+// V123: one independent permission per Load submenu. Extend this explicit registry,
+ // the Edge Function allowlist, and the source's RLS before adding future Load views.
+const LOAD_MENU_ITEMS=[
+ ['load_delivery','Delivery Load','View and export Delivery Load'],
+ ['load_dyeing','Dyeing Load','View and export Dyeing Load']
+];
+const LOAD_TABS=LOAD_MENU_ITEMS.map(([key])=>key);
 const MENU_DEFS=[
   {key:'overview',label:'Overview'},
   {key:'delivery',label:'Delivery'},
@@ -4086,7 +4093,7 @@ const MENU_DEFS=[
   {key:'lock_event',label:'Event Detail'},
   {key:'sales_dashboard',label:'Sales Dashboard'},
   {key:'sales_orders',label:'Order Wise Status'},
-  {key:'load_delivery',label:'Load — Delivery / Dyeing'},
+  ...LOAD_MENU_ITEMS.map(([key,label])=>({key,label:'Load — '+label})),
   {key:'daily_summary',label:'Daily Summary'},
   {key:'data',label:'Data Management'},
   {key:'days_setup',label:'Days Setup'},
@@ -4113,7 +4120,7 @@ const CONVERTER_PERMISSION_KEYS=[
   'converter_cp_upload_01','converter_cp_upload_02','converter_cp_upload_03','converter_cp_upload_04','converter_cp_upload_05','converter_cp_upload_06','converter_cp_download'
 ];
 const DEFAULT_PERMISSIONS={
-  sales_dashboard:false,sales_orders:false,upload_sales_update:false,load_delivery:false,upload_slow_moving:false,upload_delivery_load:false,
+  sales_dashboard:false,sales_orders:false,upload_sales_update:false,...Object.fromEntries(LOAD_TABS.map(key=>[key,false])),upload_slow_moving:false,upload_delivery_load:false,
   overview:true,dyeing:true,knitting:true,finishing:true,delivery:true,yarn:true,chemical:true,etl:true,
   ott_yarn:true,ott_knitting:true,ott_dyeing:true,ott_delivery:true,ott_lock:true,ott_booking:true,ott_overall:true,
   lock_board:true,lock_event:true,daily_summary:true,data:false,days_setup:false,target_setup:false,converter:false,order_closure:false,upload_order_closure:false,breakdown_finishing:false,upload_breakdown_finishing:false,breakdown_dyeing:false,upload_breakdown_dyeing:false,
@@ -6364,7 +6371,6 @@ function canAccess(tab){
   if(tab==='users'||tab==='supabase_monitor')return state.profile?.role==='admin';
   const p=effectivePermissions();
   if(tab==='data')return p.data===true||DATA_UPLOAD_PERMISSION_KEYS.some(k=>p[k]===true);
-  if(tab==='load_dyeing')return p.load_delivery===true;
   return p[tab]===true
 }
 
@@ -6372,7 +6378,7 @@ function applyMenuPermissions(){
   const p=effectivePermissions();
   $$('.kpi-submenu button[data-tab]').forEach(b=>b.classList.toggle('hidden',p[b.dataset.tab]!==true));
   $$('.ott-submenu button[data-tab]').forEach(b=>b.classList.toggle('hidden',p[b.dataset.tab]!==true));
-  $$('.lock-submenu button[data-tab]').forEach(b=>b.classList.toggle('hidden',b.dataset.tab==='load_dyeing'?p.load_delivery!==true:p[b.dataset.tab]!==true));
+  $$('.lock-submenu button[data-tab]').forEach(b=>b.classList.toggle('hidden',p[b.dataset.tab]!==true));
   $$('.data-submenu button[data-tab]').forEach(b=>{
     const tab=b.dataset.tab;
     const visible=tab==='data'?(p.data===true||DATA_UPLOAD_PERMISSION_KEYS.some(k=>p[k]===true)):p[tab]===true;
@@ -6383,7 +6389,7 @@ function applyMenuPermissions(){
   const oBoard=$('#ottMenuWrap');if(oBoard)oBoard.classList.toggle('hidden',!OTT_TABS.some(t=>p[t]===true));
   const lockWrap=$('#lockMenuWrap');if(lockWrap)lockWrap.classList.toggle('hidden',!(p.lock_board===true||p.lock_event===true));
   $('#salesMenuWrap')?.classList.toggle('hidden',!(p.sales_dashboard===true||p.sales_orders===true));
-  $('#loadMenuWrap')?.classList.toggle('hidden',p.load_delivery!==true);
+  $('#loadMenuWrap')?.classList.toggle('hidden',!LOAD_TABS.some(t=>p[t]===true));
   const dailyBtn=$('.nav>button[data-tab="daily_summary"]');if(dailyBtn)dailyBtn.classList.toggle('hidden',p.daily_summary!==true);
 
   const dataWrap=$('#dataMenuWrap');
@@ -6405,7 +6411,7 @@ function applyMenuPermissions(){
     else if(canAccess('lock_event'))state.tab='lock_event';
     else if(canAccess('sales_dashboard'))state.tab='sales_dashboard';
     else if(canAccess('sales_orders'))state.tab='sales_orders';
-    else if(canAccess('load_delivery'))state.tab='load_delivery';
+    else if(LOAD_TABS.some(t=>canAccess(t)))state.tab=LOAD_TABS.find(t=>canAccess(t));
     else if(canAccess('data'))state.tab='data';
     else if(canAccess('days_setup'))state.tab='days_setup';
     else if(canAccess('target_setup'))state.tab='target_setup';
@@ -6442,7 +6448,7 @@ const USER_PERMISSION_GROUPS=[
     ['lock_event','Event Detail','Event-level table with Booking No. filtering']
   ]},
   {key:'sales_access',title:'Sales Update',icon:'SALE',desc:'Daily sales snapshot and order-wise status',items:[['sales_dashboard','Sales Dashboard','View sales KPIs and charts'],['sales_orders','Order Wise Status','View order and colour details'],['upload_sales_update','Sales source access (legacy)','Legacy V89 source access; V90 publication is Admin-only without SQL']]},
-  {key:'load_access',title:'Load',icon:'LOAD',desc:'Delivery and Dyeing load planning dashboards',items:[['load_delivery','Delivery / Dyeing','View both load dashboards and export filtered orders'],['upload_delivery_load','Upload Delivery Load','Upload / replace Delivery Load source without granting dashboard view access']]},
+  {key:'load_access',title:'Load',icon:'LOAD',desc:'Independent Load dashboard access and shared source upload',items:[...LOAD_MENU_ITEMS,['upload_delivery_load','Upload Delivery Load','Upload / replace Delivery Load source without granting dashboard view access']]},
   {key:'daily',title:'Daily Summary',icon:'DAY',desc:'Daily production snapshot and source upload',items:[
     ['daily_summary','Daily Summary Dashboard','Daily production scenario, trends and management view'],
     ['upload_daily_summary','Upload Daily Summary Data','Upload / replace Daily Report Data sheet']
@@ -10187,6 +10193,7 @@ function renderData(){
   const bind=(id,key,fn)=>{if($('#'+id))$('#'+id).onclick=guardUpload(key,fn)};
   if($('#v90SalesUpload'))$('#v90SalesUpload').onclick=v90sPublish;
   bind('v102LoadUpload','upload_delivery_load',v102LoadPublish);
+  bind('v123SplitLoadBtn','upload_delivery_load',v123SplitExistingLoad);
   bind('dyeingUploadBtn','upload_dyeing',handleDyeingUpload);
   bind('knittingUploadBtn','upload_knitting',handleKnittingUpload);
   bind('finishingUploadBtn','upload_finishing',handleFinishingUpload);
@@ -10402,7 +10409,19 @@ function v118LoadTopBuyers(groups){
  return [...groups.slice(0,15),rest]
 }
 function v102LoadSnapshot(){return state.data?.deliveryLoad||null}
-function v102LoadAdmin(){return state.profile?.role==='admin'&&state.profile?.active===true}
+function v123DyeSnapshot(){return state.data?.dyeingLoad||null}
+// Keep the previously authorized Lock Plan lookup fields on the Delivery source.
+// Exclude Dyeing plan scheduling and requirement fields from Delivery-only access.
+const V123_DELIVERY_FIELDS=['booking','floor','buyer','pmc','qty','start','end','type','programType','bookingQty','deliveryQty','rfd','nrfd','knitOk','knitBal','dyeOk','dyeBal'];
+const V123_DYE_FIELDS=['booking','floor','buyer','pmc','dyeReq','dyeOk','dyeBal','dyePlanStart','dyePlanEnd','dyePlanType'];
+function v123PickLoadFields(r,keys){return Object.fromEntries(keys.filter(k=>Object.prototype.hasOwnProperty.call(r,k)).map(k=>[k,r[k]]))}
+function v123DeliveryProjection(snap){return {file_name:snap.file_name,uploaded_at:snap.uploaded_at,rows:snap.rows.map(r=>v123PickLoadFields(r,V123_DELIVERY_FIELDS))}}
+function v123DyeProjection(snap){return {file_name:snap.file_name,uploaded_at:snap.uploaded_at,rows:snap.rows.map(r=>{
+ const d=v123PickLoadFields(r,V123_DYE_FIELDS);
+ if(r.type==='Hold'&&Object.prototype.hasOwnProperty.call(r,'dyePlanType')){d.dyePlanStart=r.start??null;d.dyePlanEnd=r.end??null;d.dyePlanType='Hold'}
+ return d;
+})}}
+function v123CanSplitExisting(){return v119LoadCanPublish()&&canAccess('load_delivery')&&canAccess('load_dyeing')&&state.v123LegacyLoad===true&&!!v102LoadSnapshot()?.rows?.length}
 function v119LoadCanPublish(){return !!state.profile&&state.profile.active===true&&effectivePermissions().upload_delivery_load===true}
 function v119LoadSourceInfo(){
  const snap=v102LoadSnapshot(),meta=state.v119DeliveryLoadStatus;
@@ -10412,14 +10431,14 @@ function v119LoadSourceInfo(){
 }
 async function v119RefreshLoadStatus(){
  state.v119DeliveryLoadStatus=null;
- if(!v119LoadCanPublish()||canAccess('load_delivery'))return;
+ if(!v119LoadCanPublish()||(canAccess('load_delivery')&&v102LoadSnapshot()?.rows?.length))return;
  try{const r=await sb.rpc('v119_delivery_load_upload_status');if(r.error)throw r.error;state.v119DeliveryLoadStatus=r.data||null}
  catch(e){console.warn('Delivery Load upload status unavailable:',e?.message||e)}
 }
 function v102LoadSourceCard(){
  if(!v119LoadCanPublish())return '';
  const s=v119LoadSourceInfo();
- return `<article class="dm-source-card dm-ops" data-loaded="${s.loaded?'1':'0'}" data-search="delivery load planning lock plan"><div class="dm-source-top"><div class="dm-source-icon">LOAD</div><div class="dm-source-name"><h4>Delivery Load</h4><span>Operational source · Data</span></div><span class="dm-health ${s.loaded?'loaded':'missing'}"><i></i>${s.loaded?'Loaded':'No data'}</span></div><div class="note">${esc(s.file_name||'Delivery Load.xlsb')}${s.count!=null?' · '+fmt(s.count)+' rows':''}</div><div class="note">${s.uploaded_at?esc(new Date(s.uploaded_at).toLocaleString()):'No upload status available'}</div><input id="v102LoadFile" type="file" accept=".xlsb,.xlsx,.xlsm,.xls"><button class="btn primary" id="v102LoadUpload" type="button">Upload / Replace</button><div class="note" id="v102LoadStatus" role="status">Upload permission required. Data sheet; 8 required columns; maximum 30 MB.</div></article>`
+ return `<article class="dm-source-card dm-ops" data-loaded="${s.loaded?'1':'0'}" data-search="delivery load planning lock plan"><div class="dm-source-top"><div class="dm-source-icon">LOAD</div><div class="dm-source-name"><h4>Delivery Load</h4><span>Operational source · Data</span></div><span class="dm-health ${s.loaded?'loaded':'missing'}"><i></i>${s.loaded?'Loaded':'No data'}</span></div><div class="note">${esc(s.file_name||'Delivery Load.xlsb')}${s.count!=null?' · '+fmt(s.count)+' rows':''}</div><div class="note">${s.uploaded_at?esc(new Date(s.uploaded_at).toLocaleString()):'No upload status available'}</div><input id="v102LoadFile" type="file" accept=".xlsb,.xlsx,.xlsm,.xls"><button class="btn primary" id="v102LoadUpload" type="button">Upload / Replace</button>${v123CanSplitExisting()?'<button class="btn" id="v123SplitLoadBtn" type="button">Apply Separate Load Permissions</button><div class="note">One-time: separate the already uploaded source without selecting a new workbook.</div>':''}<div class="note" id="v102LoadStatus" role="status">Upload permission required. Data sheet; 8 required columns; maximum 30 MB.</div></article>`
 }
 async function v102LoadPublish(){
  if(!v119LoadCanPublish())return;
@@ -10428,13 +10447,30 @@ async function v102LoadPublish(){
  button.disabled=true;
  try{
   status.textContent='Checking Delivery Load database protection…';
-  if(v102LoadAdmin()){const ready=await sb.rpc('v102_delivery_load_ready');if(ready.error||ready.data!==true)throw Error('Run v102_delivery_load_security.sql in Supabase before uploading this new source. No existing data has been changed.')}
-  else{const ready=await sb.rpc('v119_delivery_load_upload_status');if(ready.error){if(ready.error.code==='PGRST202'||ready.error.code==='42883')throw Error('Run v119_delivery_load_upload_permission.sql in Supabase and refresh. No existing data has been changed.');throw ready.error}if(!ready.data||ready.data.ready!==true)throw Error('Delivery Load upload permission is not active.')}
+  await v123CheckLoadReady();
   status.textContent='Reading Delivery Load…';const rows=v102LoadParse(XLSX.read(await file.arrayBuffer(),{type:'array'}));
-  if(!confirm(`Publish ${rows.length} source rows? This replaces only Delivery Load.`)){status.textContent='Cancelled. Existing data retained.';return}
+  if(!confirm(`Publish ${rows.length} source rows? This replaces the shared Delivery and Dyeing Load source.`)){status.textContent='Cancelled. Existing data retained.';return}
   const now=new Date().toISOString(),snap={rows,file_name:file.name,uploaded_at:now};await saveDashboardSource('delivery_load',file.name,{deliveryLoad:snap},now);await loadData();
   if($('#v102LoadStatus'))$('#v102LoadStatus').textContent=`Published ${rows.length} source rows successfully.`
  }catch(e){status.textContent=uploadErrorMessage(e,'Delivery Load upload')}finally{button.disabled=false}
+}
+async function v123CheckLoadReady(){
+ const ready=await sb.rpc('v123_load_ready');
+ if(ready.error||ready.data!==true)throw Error('Run v123_separate_load_permissions.sql in Supabase first. Existing data is unchanged.');
+}
+async function v123SplitExistingLoad(){
+ if(!v123CanSplitExisting())return;
+ const snap=v102LoadSnapshot(),status=$('#v102LoadStatus'),button=$('#v123SplitLoadBtn'),upload=$('#v102LoadUpload');
+ if(!snap.uploaded_at){status.textContent='Please re-upload the latest Delivery Load workbook.';return}
+ if(!confirm('Separate the existing Delivery and Dyeing Load snapshot? No workbook re-upload is needed.'))return;
+ button.disabled=true;if(upload)upload.disabled=true;
+ try{
+  status.textContent='Separating the existing Load source…';
+  await v123CheckLoadReady();
+  await v123PublishLoad(snap,snap.uploaded_at);
+  await loadData();
+  if($('#v102LoadStatus'))$('#v102LoadStatus').textContent='Separate Load permissions are ready.';
+ }catch(e){status.textContent=uploadErrorMessage(e,'Load permission setup')}finally{button.disabled=false;if(upload)upload.disabled=false}
 }
 function v102LoadCsv(rows,months,till){const headers=['Till Date','Booking No.','FLOOR','Buyer','PMC','START Date','END Date','Date Type','Diff (days)','Req/Day (kg)','Del. Bal (kg)',...months.map(m=>'Locked '+m.label+' (kg)'),...months.map(m=>'T&A '+m.label+' (kg)'),'Beyond 4 months (kg)','Unscheduled (kg)','Date note'];const safe=v=>typeof v==='string'&&/^[\t\r\n ]*[=+\-@]/.test(v)?"'"+v:v;const data=rows.map(r=>[till,r.booking,r.floor,r.buyer,r.pmc,r.start||'',r.end||'',r.type,r.diff??'',r.rate??'',r.qty,...r.values.map(v=>r.type==='Locked'?v:0),...r.values.map(v=>r.type!=='Locked'?v:0),r.later,r.unscheduled,r.issue].map(safe));const csv=XLSX.utils.sheet_to_csv(XLSX.utils.aoa_to_sheet([headers,...data])),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));a.download=`Delivery_Load_${till}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function v102LoadChart(id,groups,series=[['Locked','locked','components'],['CP Asking','cpAsking','components'],['T&A','ta','components'],['Overall','total','overall']]){
@@ -10464,7 +10500,7 @@ async function v103CopyLoadMatrix(){
 function v102LoadManagement(till){const source=$('#v102LoadManagementArea'),modal=$('#ottSnapshotModal'),capture=$('#ottSnapshotCapture');if(!source||!modal||!capture)return;try{const wrap=document.createElement('div');wrap.className='lock-snapshot-inner';wrap.innerHTML=`<div class="lock-management-title"><div><h1>Delivery Load</h1><small>PLANNING · LOCKED · CP ASKING · T&amp;A</small></div><b>Till Date: ${esc(till)}</b></div>`;wrap.appendChild(cloneWithCanvasImages(source));wrap.querySelectorAll('[data-v102-nocopy]').forEach(e=>e.remove());wrap.querySelector('#v103LoadMatrix')?.removeAttribute('id');capture.replaceChildren(wrap);$('#ottSnapshotTitle').textContent='Delivery Load — Management View';$('#ottCopyStatus').textContent='';modal.classList.remove('hidden');document.body.style.overflow='hidden'}catch(e){alert('Unable to open Management View: '+e.message)}}
 function renderDeliveryLoad(){metricCardSet([]);if(!canAccess('load_delivery'))return;const snap=v102LoadSnapshot(),f=state.deliveryLoadFilters||(state.deliveryLoadFilters={till:daysSetupTodayISO(),month:[],page:0});const till=v102LoadDay(f.till)||daysSetupTodayISO();f.till=till;const months=v102LoadMonths(till);let stage=snap?.rows||[];const filters=V102_LOAD_FILTERS.map(([key,label])=>{const values=[...new Set(stage.map(r=>r[key]))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));f[key]=(f[key]||[]).filter(v=>values.includes(v));const html=lpdPickerHTML('v102Load'+key,label,values,f[key]);if(f[key].length)stage=stage.filter(r=>f[key].includes(r[key]));return html}).join('');f.month=(f.month||[]).filter(k=>months.some(m=>m.key===k));const indices=months.map((m,i)=>i).filter(i=>!f.month.length||f.month.includes(months[i].key)),rows=stage.map(r=>v102LoadAllocate(r,till,months)),t=v102LoadTotals(rows),sum=a=>a.reduce((x,y)=>x+y,0),locked=sum(t.locked),ta=sum(t.ta),ton=v=>v.toLocaleString('en-GB',{minimumFractionDigits:1,maximumFractionDigits:2}),kg=v=>v==null?'—':v.toLocaleString('en-GB',{maximumFractionDigits:0});const cards=[['Total Load',locked+ta,'Four-month scheduled load',''],['Lock Plan Load',locked,'Locked · four months',''],['Yet to Lock Load',ta,'To be Locked · four months',''],['Running Month Lock Load',t.locked[0],months[0].label,''],['Next Month Lock Load',t.locked[1],months[1].label,'']].map(([l,v,s,tone])=>lpdKpi(l,ton(v/1000)+' T',esc(s),tone)).join('');const groups=[v118LoadTopBuyers(v102LoadGroups(rows,'buyer',indices)),v102LoadGroups(rows,'pmc',indices)],monthLabel=indices.map(i=>months[i].label).join(', '),chart=(label,id,g)=>panel(label,esc(monthLabel)+' · Chart Month selection · Ton',`<div class="chart-wrap v103-load-chart-wrap" style="height:410px"><canvas id="${id}"></canvas></div>`,false,true);const pageSize=50,pages=Math.max(1,Math.ceil(rows.length/pageSize));f.page=Math.min(Math.max(0,f.page||0),pages-1);const visible=rows.slice(f.page*pageSize,(f.page+1)*pageSize),nums=r=>[...r.values.map(v=>r.type==='Locked'?v:0),...r.values.map(v=>r.type!=='Locked'?v:0),r.later,r.unscheduled];const table=`<div class="table-wrap v102-load-table"><table><thead><tr>${['Booking No.','FLOOR','Buyer','PMC','START Date','END Date','Date Type','Diff','Req/Day','Del. Bal'].map(h=>`<th rowspan="2">${h}</th>`).join('')}<th colspan="4" class="v102-locked">Lock Plan Booking Load</th><th colspan="4" class="v102-ta">Yet To Lock Booking Load</th><th rowspan="2">Beyond 4 months</th><th rowspan="2">Unscheduled</th></tr><tr>${[...months,...months].map(m=>`<th>${esc(m.label)}</th>`).join('')}</tr></thead><tbody>${visible.map(r=>`<tr>${[r.booking,r.floor,r.buyer,r.pmc,r.start||'—',r.end||'—',r.type,r.diff??'—',kg(r.rate),kg(r.qty),...nums(r).map(kg)].map((v,i)=>`<td${i===0?' style="font-weight:700"':''}>${esc(v)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="20">No matching bookings</td></tr>'}</tbody><tfoot><tr><th colspan="9">All filtered rows (${rows.length})</th>${[t.qty,...t.locked,...t.ta,t.later,t.unscheduled].map(v=>`<th>${kg(v)}</th>`).join('')}</tr></tfoot></table></div>`;$('#content').innerHTML=`<div class="lock-detail-page v102-load-page"><div class="lock-detail-filter v102-load-filter"><div class="lock-detail-head"><div><h2>Delivery Load</h2><div class="meta">${snap?.rows?.length||0} rows · ${new Set((snap?.rows||[]).map(r=>r.booking)).size} unique bookings · ${esc(snap?.file_name||'No source uploaded')} · ${snap?.uploaded_at?esc(new Date(snap.uploaded_at).toLocaleString()):'Upload through Data Management'}</div></div><div class="lock-detail-actions"><button id="v102LoadExport" class="btn">Export CSV</button><button id="v102LoadMV" class="btn primary">▣ Management View</button></div></div><div class="lock-filter-grid">${lpdPickerHTML('v102Loadmonth','Chart Month',months.map(m=>m.key),f.month,false,k=>months.find(m=>m.key===k).label)}<div class="filter-group"><span class="mini-label">TILL DATE</span><input id="v102LoadTill" type="date" value="${esc(till)}"></div>${filters}<div class="filter-group filter-controls-group"><span class="mini-label">FILTERS</span><div class="filter-control-buttons"><button id="v102LoadReset" class="btn">Reset all</button><button id="v102LoadToggle" class="btn filter-toggle-btn">Hide Filters</button></div></div></div></div>${!snap?.rows?.length?'<div class="alert">No Delivery Load uploaded yet. Admin: Data Management → Load.</div>':''}<div id="v102LoadManagementArea"><div class="lock-card-grid v102-load-cards">${cards}</div><div class="v102-load-reconcile"><b>Total source balance: ${ton(t.qty/1000)} T</b> · Beyond four months: ${ton(t.later/1000)} T · Unscheduled: ${ton(t.unscheduled/1000)} T (${t.issues} rows) · Calendar days, inclusive; overdue balance moved to Till Date.</div>${v103LoadMatrix(stage,v102LoadMonths(till,5),till)}<div class="v102-load-chart-grid">${chart('Buyer-wise Load','v102BuyerChart',groups[0])}${chart('PMC-wise Load','v102PMCChart',groups[1])}</div></div><div class="panel wide"><div class="lock-detail-head"><div><h3>Order wise details</h3><div class="meta">Quantities in kg · ${rows.length} filtered rows · ${new Set(rows.map(r=>r.booking)).size} bookings</div></div><div class="lock-detail-actions"><button class="btn" id="v102Prev" ${f.page===0?'disabled':''}>Previous</button><span>${f.page+1} / ${pages}</span><button class="btn" id="v102Next" ${f.page===pages-1?'disabled':''}>Next</button></div></div>${table}</div></div>`;for(const [key] of [...V102_LOAD_FILTERS,['month']]){const id='v102Load'+key;$('#'+id+'Apply').onclick=()=>{f[key]=$$('.'+id+'Box').filter(b=>b.checked).map(b=>b.value);f.page=0;render()};$('#'+id+'All').onclick=()=>{f[key]=[];f.page=0;render()}}$('#v102LoadTill').onchange=e=>{f.till=e.target.value||daysSetupTodayISO();f.month=[];f.page=0;render()};$('#v102LoadReset').onclick=()=>{state.deliveryLoadFilters=null;render()};$('#v102LoadToggle').onclick=()=>toggleFilterVisibility('load');$('#v102LoadExport').onclick=()=>v102LoadCsv(rows,months,till);$('#v102LoadMV').onclick=()=>v102LoadManagement(till);$('#v103MatrixCopy').onclick=v103CopyLoadMatrix;$('#v102Prev').onclick=()=>{f.page--;render()};$('#v102Next').onclick=()=>{f.page++;render()};v102LoadChart('v102BuyerChart',groups[0]);v102LoadChart('v102PMCChart',groups[1])}
 
-/* V122 — Dyeing Load: uses the same protected source as Delivery Load. */
+/* V122/V123 — Dyeing Load: separately authorized projection of the same upload. */
 const V122_DYE_TYPES=['Confirm','Tentative','T&A'];
 const V122_DYE_KEYS=['confirm','tentative','ta'];
 function v122DyePlanType(v){
@@ -10509,8 +10545,8 @@ function v122DyeCsv(rows,months,till){
 }
 function renderDyeingLoad(){
  metricCardSet([]);if(!canAccess('load_dyeing'))return;
- const snap=v102LoadSnapshot(),source=snap?.rows||[],f=state.dyeingLoadFilters||(state.dyeingLoadFilters={till:daysSetupTodayISO(),month:[],page:0}),till=v102LoadDay(f.till)||daysSetupTodayISO();f.till=till;
- if(!v122DyeHasPlans(source)){$('#content').innerHTML=`<div class="lock-detail-page v102-load-page"><div class="lock-detail-head"><div><h2>Dyeing Load</h2><div class="meta">Delivery Load source</div></div></div><div class="alert">${source.length?'Please re-upload the latest Delivery Load workbook through Data Management → Load. The stored source does not yet contain Dyeing Plan Start Date, Dyeing Plan End Date and Dyeing Plan Type.':'No Delivery Load uploaded yet. An authorized uploader can upload it through Data Management → Load.'}</div></div>`;return}
+ const snap=v123DyeSnapshot(),source=snap?.rows||[],f=state.dyeingLoadFilters||(state.dyeingLoadFilters={till:daysSetupTodayISO(),month:[],page:0}),till=v102LoadDay(f.till)||daysSetupTodayISO();f.till=till;
+ if(!v122DyeHasPlans(source)){$('#content').innerHTML=`<div class="lock-detail-page v102-load-page"><div class="lock-detail-head"><div><h2>Dyeing Load</h2><div class="meta">Delivery Load source</div></div></div><div class="alert">${source.length?'Please re-upload the latest Delivery Load workbook through Data Management → Load. The stored source does not yet contain Dyeing Plan Start Date, Dyeing Plan End Date and Dyeing Plan Type.':'No independent Dyeing Load source available yet. An authorized uploader can apply separate Load permissions to the existing source or upload the latest Delivery Load workbook.'}</div></div>`;return}
  const months=v102LoadMonths(till);let stage=source;
  const filters=V102_LOAD_FILTERS.map(([key,label])=>{const values=[...new Set(stage.map(r=>r[key]))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));f[key]=(f[key]||[]).filter(v=>values.includes(v));const html=lpdPickerHTML('v102Load'+key,label,values,f[key]);if(f[key].length)stage=stage.filter(r=>f[key].includes(r[key]));return html}).join('');
  f.month=(f.month||[]).filter(k=>months.some(m=>m.key===k));const indices=months.map((m,i)=>i).filter(i=>!f.month.length||f.month.includes(months[i].key)),rows=stage.map(r=>v122DyeAllocate(r,till,months)),t=v122DyeTotals(rows,months.length),sum=a=>a.reduce((x,y)=>x+y,0),confirmed=sum(t.confirm),tentative=sum(t.tentative),ta=sum(t.ta),ton=v=>v.toLocaleString('en-GB',{minimumFractionDigits:1,maximumFractionDigits:2}),kg=v=>v==null?'—':v.toLocaleString('en-GB',{maximumFractionDigits:0});
@@ -10545,7 +10581,7 @@ function render(){
   const isOtt=OTT_TABS.includes(state.tab),isKpi=KPI_TABS.includes(state.tab),
         isLockDetails=['lock_board','lock_event'].includes(state.tab),isDaily=state.tab==='daily_summary',
         isMonitor=state.tab==='supabase_monitor',isDays=state.tab==='days_setup',
-        special=['data','days_setup','target_setup','converter','order_closure','breakdown_finishing','breakdown_dyeing','users','supabase_monitor','sales_dashboard','sales_orders','load_delivery','load_dyeing'].includes(state.tab)||isOtt||isLockDetails||isDaily;
+        special=['data','days_setup','target_setup','converter','order_closure','breakdown_finishing','breakdown_dyeing','users','supabase_monitor','sales_dashboard','sales_orders',...LOAD_TABS].includes(state.tab)||isOtt||isLockDetails||isDaily;
   $('.toolbar').classList.toggle('hidden',special);$('#exportBtn').classList.toggle('hidden',special||isKpi);
   const isOverview=state.tab==='overview';
   $('.toolbar')?.classList.toggle('overview-toolbar',isOverview);
@@ -10565,7 +10601,7 @@ function render(){
   $('#bdMenuBtn')?.classList.toggle('active',['breakdown_finishing','breakdown_dyeing'].includes(state.tab));
   const lb=$('#lockDetailsBtn');if(lb)lb.classList.toggle('active',['lock_board','lock_event'].includes(state.tab));
   $('#salesMenuBtn')?.classList.toggle('active',['sales_dashboard','sales_orders'].includes(state.tab));
-  $('#loadMenuBtn')?.classList.toggle('active',['load_delivery','load_dyeing'].includes(state.tab));
+  $('#loadMenuBtn')?.classList.toggle('active',LOAD_TABS.includes(state.tab));
   const db=$('#dataManagementBtn');if(db)db.classList.toggle('active',['data','days_setup','target_setup'].includes(state.tab));
 
   const fns={
@@ -10981,7 +11017,7 @@ const sb=supabase.createClient(window.APP_CONFIG.SUPABASE_URL,window.APP_CONFIG.
 const DASHBOARD_SOURCE_ROWS={
   main:1,daily:2,
   dyeing:10,knitting:11,finishing:12,delivery:13,yarn:14,chemical:15,etl:16,targets:17,
-  ott_yarn:20,ott_knitting:21,ott_dyeing:22,ott_delivery:23,ott_lock:24,lock_details:25,pmc_urgent:26,days_setup:27,order_closure:28,target_setup:29,breakdown_finishing:30,breakdown_dyeing:31,sales_update:32,delivery_load:33,slow_moving:34
+  ott_yarn:20,ott_knitting:21,ott_dyeing:22,ott_delivery:23,ott_lock:24,lock_details:25,pmc_urgent:26,days_setup:27,order_closure:28,target_setup:29,breakdown_finishing:30,breakdown_dyeing:31,sales_update:32,delivery_load:33,slow_moving:34,load_dyeing:35
 };
 const DASHBOARD_SOURCE_IDS=Object.values(DASHBOARD_SOURCE_ROWS);
 function dashboardSourceRowId(key){return DASHBOARD_SOURCE_ROWS[key]||null}
@@ -11036,7 +11072,22 @@ function tpFileSizeText(bytes){
 }
 
 
+async function v123PublishLoad(snap,expectedUploadedAt=null){
+ if(!v119LoadCanPublish())throw new Error('Delivery Load upload permission is not assigned.');
+ if(!snap?.rows?.length)throw new Error('No Delivery Load rows found');
+ const delivery=v123DeliveryProjection(snap),dyeing=v123DyeProjection(snap);
+ const [d,y]=await Promise.all([encodeDashboardPayload({deliveryLoad:delivery}),encodeDashboardPayload({dyeingLoad:dyeing})]);
+ const programs=Object.fromEntries([...v106ProgramMap(delivery.rows)].filter(([,value])=>value!==null));
+ d.data={...d.data,v106_program_types:programs,v106_lock_context:state.v106LockContext||null,v111_event_load:Object.fromEntries(v111LoadMap(delivery.rows))};
+ const args={p_file_name:snap.file_name||'Delivery Load',p_delivery:d.data,p_dyeing:y.data,p_expected_uploaded_at:expectedUploadedAt};
+ // Both snapshots are written atomically by a fixed-source, independently authorized RPC.
+ const result=await sb.rpc('v123_publish_load',args);
+ if(result.error)throw result.error;
+ if(result.data!==true)throw new Error('Load publication was not confirmed.');
+ return{id:33,compressed:d.compressed||y.compressed,rawBytes:d.rawBytes+y.rawBytes,storedBytes:new TextEncoder().encode(JSON.stringify(d.data)+JSON.stringify(y.data)).length};
+}
 async function saveDashboardSource(key,fileName,payload,now=new Date().toISOString()){
+  if(key==='delivery_load')return v123PublishLoad({...payload.deliveryLoad,file_name:fileName,uploaded_at:now});
   const id=dashboardSourceRowId(key);if(!id)throw new Error(`Unknown dashboard source: ${key}`);
   const {data:{user},error:userError}=await sb.auth.getUser();
   if(userError)throw userError;
@@ -11044,15 +11095,10 @@ async function saveDashboardSource(key,fileName,payload,now=new Date().toISOStri
   const encoded=await encodeDashboardPayload(payload);
   if(key==='lock_details'&&payload.lockPlanDetails){
     encoded.data={...encoded.data,v106_event_booking_keys:v106LockKeys(payload.lockPlanDetails.events)};
-  }else if(key==='delivery_load'&&payload.deliveryLoad){
-    const programs=Object.fromEntries([...v106ProgramMap(payload.deliveryLoad.rows)].filter(([,value])=>value!==null));
-    encoded.data={...encoded.data,v106_program_types:programs,v106_lock_context:state.v106LockContext||null,v111_event_load:Object.fromEntries(v111LoadMap(payload.deliveryLoad.rows))};
   }
-  if(key==='lock_details'||key==='delivery_load')encoded.storedBytes=new TextEncoder().encode(JSON.stringify(encoded.data)).length;
+  if(key==='lock_details')encoded.storedBytes=new TextEncoder().encode(JSON.stringify(encoded.data)).length;
   const row={id,file_name:fileName||key,data:encoded.data,uploaded_by:user.id,uploaded_at:now};
-  const delegatedLoad=key==='delivery_load'&&!v102LoadAdmin();
-  if(delegatedLoad&&!v119LoadCanPublish())throw new Error('Delivery Load upload permission is not assigned.');
-  const writeRow=()=>delegatedLoad?sb.rpc('v119_publish_delivery_load',{p_file_name:row.file_name,p_data:row.data}):sb.from('dashboard_data').upsert(row,{onConflict:'id'});
+  const writeRow=()=>sb.from('dashboard_data').upsert(row,{onConflict:'id'});
   let result=await writeRow();
   if(result.error){
     // One automatic retry is safe for a deterministic upsert and helps transient network/API failures.
@@ -11060,13 +11106,12 @@ async function saveDashboardSource(key,fileName,payload,now=new Date().toISOStri
     result=await writeRow()
   }
   if(result.error)throw result.error;
-  if(delegatedLoad&&result.data!==true)throw new Error('Delivery Load publication was not confirmed.');
   return{id,compressed:encoded.compressed,rawBytes:encoded.rawBytes,storedBytes:encoded.storedBytes}
 }
 function emptyDashboardData(){
   return{
     sheets:Object.fromEntries([...REQUIRED_SHEETS,...DYEING_SHEETS,...KNITTING_SHEETS,...FINISHING_SHEETS,...DELIVERY_SHEETS,...YARN_DYEING_SHEETS,...CHEMICAL_LAB_SHEETS,...ETL_SHEETS].map(s=>[s,[]])),
-    departmentFiles:{},targets:[],ottSources:{},lockPlanDetails:{events:[],meta:{}},pmcUrgent:{rows:[],meta:{}},dailySummary:{rows:[],meta:{}},daysSetup:{rows:[],meta:{}},orderClosure:{rows:[],meta:{}},monthlyTargets:{months:{},meta:{}},finishingBreakdown:null,dyeingBreakdown:null,salesUpdate:null,deliveryLoad:null,slowMoving:null,
+    departmentFiles:{},targets:[],ottSources:{},lockPlanDetails:{events:[],meta:{}},pmcUrgent:{rows:[],meta:{}},dailySummary:{rows:[],meta:{}},daysSetup:{rows:[],meta:{}},orderClosure:{rows:[],meta:{}},monthlyTargets:{months:{},meta:{}},finishingBreakdown:null,dyeingBreakdown:null,salesUpdate:null,deliveryLoad:null,dyeingLoad:null,slowMoving:null,
     fileName:'No workbook uploaded',uploadedAt:null
   }
 }
@@ -11086,6 +11131,7 @@ function mergeDashboardSource(target,payload){
   if(payload.dyeingBreakdown)target.dyeingBreakdown=payload.dyeingBreakdown;
   if(payload.salesUpdate)target.salesUpdate=payload.salesUpdate;
   if(payload.deliveryLoad)target.deliveryLoad=payload.deliveryLoad;
+  if(payload.dyeingLoad)target.dyeingLoad=payload.dyeingLoad;
   if(payload.slowMoving)target.slowMoving=payload.slowMoving;
   return target
 }
@@ -11161,13 +11207,13 @@ async function handleTargetUpload(){
     st.textContent=`Target file published successfully: ${sourceRows} source rows read, ${targets.length} dashboard KPI targets mapped.`;await loadData()
   }catch(e){st.textContent=uploadErrorMessage(e,'Target upload')}
 }
-function mainDashboardData(){const src=state.data||{},out={...src};delete out.dailySummary;delete out.monthlyTargets;delete out.salesUpdate;delete out.deliveryLoad;delete out.slowMoving;return out}
+function mainDashboardData(){const src=state.data||{},out={...src};delete out.dailySummary;delete out.monthlyTargets;delete out.salesUpdate;delete out.deliveryLoad;delete out.dyeingLoad;delete out.slowMoving;return out}
 async function loadProfile(user){const {data,error}=await sb.from('profiles').select('id,display_name,role,permissions,active').eq('id',user.id).single();if(error)throw error;if(data.active===false)throw new Error('Your dashboard access is disabled. Please contact an administrator.');state.profile=data;return data}
 
 
 async function loadData(){
   const salesAccess=effectivePermissions();const salesAssigned=salesAccess.sales_dashboard||salesAccess.sales_orders||salesAccess.upload_sales_update;
-  const {data:rows,error}=await sb.from('dashboard_data').select('id,file_name,data,uploaded_at').in('id',DASHBOARD_SOURCE_IDS.filter(id=>(id!==DASHBOARD_SOURCE_ROWS.sales_update||salesAssigned)&&(id!==DASHBOARD_SOURCE_ROWS.delivery_load||salesAccess.load_delivery===true)&&(id!==DASHBOARD_SOURCE_ROWS.slow_moving||salesAccess.lock_event===true||salesAccess.upload_slow_moving===true)));
+  const {data:rows,error}=await sb.from('dashboard_data').select('id,file_name,data,uploaded_at').in('id',DASHBOARD_SOURCE_IDS.filter(id=>(id!==DASHBOARD_SOURCE_ROWS.sales_update||salesAssigned)&&(id!==DASHBOARD_SOURCE_ROWS.delivery_load||salesAccess.load_delivery===true)&&(id!==DASHBOARD_SOURCE_ROWS.load_dyeing||salesAccess.load_dyeing===true)&&(id!==DASHBOARD_SOURCE_ROWS.slow_moving||salesAccess.lock_event===true||salesAccess.upload_slow_moving===true)));
   if(error)throw error;
   const decoded=[];
   for(const row of (rows||[])){
@@ -11175,11 +11221,14 @@ async function loadData(){
       const payload=await decodeDashboardPayload(row.data);
       if(Number(row.id)===DASHBOARD_SOURCE_ROWS.delivery_load){
         if(!Array.isArray(payload?.deliveryLoad?.rows))throw new Error('Invalid Delivery Load payload');
-        decoded.push({...row,data:{deliveryLoad:payload.deliveryLoad}});
+        decoded.push({...row,data:{deliveryLoad:payload.deliveryLoad},loadPartition:row.data?.v123_load_partition===true});
+      }else if(Number(row.id)===DASHBOARD_SOURCE_ROWS.load_dyeing){
+        if(!Array.isArray(payload?.dyeingLoad?.rows))throw new Error('Invalid Dyeing Load payload');
+        decoded.push({...row,data:{dyeingLoad:payload.dyeingLoad}});
       }else decoded.push({...row,data:payload})
     }catch(e){
       // An unreadable new detail-only source must not block existing dashboard views.
-      if(Number(row.id)===DASHBOARD_SOURCE_ROWS.slow_moving||Number(row.id)===DASHBOARD_SOURCE_ROWS.delivery_load){console.warn('Detail source unavailable:',e?.message||e);continue}
+      if(Number(row.id)===DASHBOARD_SOURCE_ROWS.slow_moving||Number(row.id)===DASHBOARD_SOURCE_ROWS.delivery_load||Number(row.id)===DASHBOARD_SOURCE_ROWS.load_dyeing){console.warn('Detail source unavailable:',e?.message||e);continue}
       throw new Error(`Could not open stored source row ${row.id} (${row.file_name||'unknown'}): ${e?.message||e}`)
     }
   }
@@ -11194,14 +11243,20 @@ async function loadData(){
   // V90: use row 32 from the normal shared source query; read old V89 table only when row 32 is absent.
   if(!byId.has(DASHBOARD_SOURCE_ROWS.sales_update))merged.salesUpdate=await v90sLegacySnapshot();
   const salesPerm=effectivePermissions();if(!(salesPerm.sales_dashboard||salesPerm.sales_orders||salesPerm.upload_sales_update))merged.salesUpdate=null;
-  if(!salesPerm.load_delivery)merged.deliveryLoad=null;
+  const deliverySource=byId.get(DASHBOARD_SOURCE_ROWS.delivery_load),dyeSource=byId.get(DASHBOARD_SOURCE_ROWS.load_dyeing);
+  // Read the independent source only by its assigned permission; legacy combined
+  // data is available only to users who already hold BOTH permissions (RLS too).
+  state.v123LegacyLoad=!!deliverySource&&!deliverySource.loadPartition&&salesPerm.load_delivery===true&&salesPerm.load_dyeing===true;
+  merged.deliveryLoad=salesPerm.load_delivery===true?(deliverySource?.loadPartition||state.v123LegacyLoad?deliverySource?.data?.deliveryLoad||null:null):null;
+  merged.dyeingLoad=salesPerm.load_dyeing===true?(dyeSource?.data?.dyeingLoad||(state.v123LegacyLoad&&merged.deliveryLoad?v123DyeProjection(merged.deliveryLoad):null)):null;
+  if(state.v123LegacyLoad&&merged.deliveryLoad){merged.deliveryLoad={...merged.deliveryLoad,uploaded_at:deliverySource.uploaded_at,file_name:deliverySource.file_name};}
   if(!salesPerm.lock_event&&!salesPerm.upload_slow_moving)merged.slowMoving=null;
   state.v115SlowRows=salesPerm.lock_event===true?v115SlowMap(merged.slowMoving?.rows):new Map();
   const lockSource=byId.get(DASHBOARD_SOURCE_ROWS.lock_details);
   const v106LockContext=lockSource?.data?.lockPlanDetails?{uploaded_at:lockSource.uploaded_at,bookings:v106LockKeys(lockSource.data.lockPlanDetails.events)}:null;
   let v106EventPrograms=new Map(),v111EventLoads=new Map();
   if(salesPerm.lock_event===true||salesPerm.lock_board===true){
-    if(salesPerm.load_delivery===true){
+    if(salesPerm.load_delivery===true&&merged.deliveryLoad?.rows?.length){
       v111EventLoads=v111LoadMap(merged.deliveryLoad?.rows);
       if(salesPerm.lock_event===true)v106EventPrograms=v106ProgramMap(merged.deliveryLoad?.rows);
     }else{
