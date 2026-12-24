@@ -3862,6 +3862,38 @@ body.dark-mode .v103-matrix-export .v103-matrix thead .v116-matrix-labels th.v12
 body.dark-mode .v124-users-btn{background:#244a3e;color:#cbe9dd;border-color:#416e5b}body.dark-mode .v124-assigned-summary,body.dark-mode .v124-cell-status,body.dark-mode .v124-pending-note small,body.dark-mode .v124-pending-action small{color:#b8d1c7}
 body.dark-mode .v124-job-modal input[type=search],body.dark-mode .v124-job-modal textarea,body.dark-mode .v124-job-modal select,body.dark-mode .v124-pending-filters input,body.dark-mode .v124-pending-filters select,body.dark-mode .v124-assign-grid textarea{background:#182d25;color:#e7f3ed;border-color:#3a594c}
 
+/* V125 — compact assignment popups, personal and all-user task views */
+.lock-event-only .lock-detail-table td.v125-assign-cell{min-width:140px!important;width:140px!important}
+.v125-assign-grid{display:grid;grid-template-columns:minmax(56px,1fr) 29px auto;gap:4px;align-items:center}
+.v125-assign-grid button{min-height:27px;font-size:10px!important;padding:4px 5px;border-radius:5px}
+.v125-history-btn{background:#e5f1f5;color:#17607c;border:1px solid #b8d4df;cursor:pointer;font-weight:800}
+.v125-wide-modal .v124-job-modal-card{width:min(830px,95vw)}
+.v125-picker-head,.v125-assign-user{display:grid;grid-template-columns:minmax(120px,42%) minmax(120px,1fr);align-items:center;gap:10px}
+.v125-picker-head{background:#e2efeb;color:#20594b;border:1px solid #c8ded5;border-radius:5px;padding:8px 10px;font-size:12px}
+.v125-assign-user-list{max-height:48vh;overflow:auto;border:1px solid var(--line,#cadad2);border-radius:5px}
+.v125-assign-user{padding:5px 9px;border-bottom:1px solid var(--line,#dde9e3)}
+.v125-assign-user:last-child{border-bottom:0}
+.v125-assign-user[hidden]{display:none!important}
+.v125-assign-user label{min-width:0;display:flex;align-items:center;gap:7px;font-size:12px;overflow-wrap:anywhere;cursor:pointer}
+.v125-assign-user input[type=checkbox]{flex:none;accent-color:#116c51}
+.v125-assign-user textarea{width:100%;min-height:31px;resize:vertical;font-size:12px!important;padding:5px 7px!important}
+.v125-assign-user:has(input:checked){background:#edf7f1}
+.v125-history-scroll{overflow:auto;max-height:55vh}
+.v125-history-table{border-collapse:collapse;width:100%;font-size:12px;min-width:625px}
+.v125-history-table th{position:sticky;top:0;background:#e2efeb;color:#20594b;z-index:1}
+.v125-history-table td,.v125-history-table th{padding:8px;border:1px solid var(--line,#d4e1db);text-align:left;vertical-align:top}
+.v125-history-table td{white-space:normal;overflow-wrap:anywhere}
+.v125-history-note{min-width:190px;white-space:pre-wrap!important}
+.v125-task-note{display:block;white-space:pre-wrap;font-size:11px;font-weight:600}
+.v125-status{display:inline-block;cursor:default;white-space:nowrap}
+.v125-status.done{background:#e1f2e7;color:#236349;border-color:#aed4bc}
+.v125-chart-scroll{max-height:610px;overflow:auto}
+.v125-task-chart{position:relative;min-height:245px}
+.v125-kpi-table tfoot th{background:#e0efea;color:#185744;font-weight:800}
+body.dark-mode .v125-history-btn{background:#22434e;color:#c4e8f2;border-color:#385e69}
+body.dark-mode .v125-picker-head,body.dark-mode .v125-history-table th,body.dark-mode .v125-kpi-table tfoot th{background:#26463c;color:#d4efe4;border-color:#426456}
+body.dark-mode .v125-assign-user:has(input:checked){background:#24463a}
+@media(max-width:520px){.v125-picker-head,.v125-assign-user{grid-template-columns:minmax(95px,40%) minmax(105px,1fr);gap:5px;padding:5px}.v125-assign-user label{font-size:11px}}
 </style>
 </head><body><div id="app" class="hidden"><div class="app-sticky-header"><div class="top-accent"></div><header class="header"><div class="header-left"><div class="brand-mark">TP</div><div><div class="brand-title">Textile Planning Dashboard</div><div class="brand-sub">Planning, Monitoring & Control</div></div></div><div class="header-actions"><div class="utility-tools"><button class="tool-btn stopwatch-btn" id="stopwatchBtn" title="Click to start/pause • Double-click to reset">⏱ <span id="stopwatchText">00:00</span></button><button class="tool-btn" id="fullscreenBtn" title="Enter full screen">⛶ Full</button><button class="tool-btn" id="tpp-start" type="button" hidden title="Present this live dashboard">▶ Present</button><button class="tool-btn" id="themeBtn" title="Switch dark/light mode">☾ Dark</button></div><span class="greeting" id="greeting">Good morning</span><button class="btn" id="exportBtn">Export CSV</button><button class="btn" id="signOutBtn">Sign out</button><button class="btn primary" id="refreshBtn">Refresh</button></div></header><nav class="nav">
   <button data-tab="daily_summary" class="main-nav-btn">Daily Summary</button>
@@ -3897,7 +3929,8 @@ body.dark-mode .v124-job-modal input[type=search],body.dark-mode .v124-job-modal
       <button data-tab="lock_event">Event Detail</button>
     </div>
   </div>
-  <button data-tab="pending_jobs" class="main-nav-btn hidden">Pending Job</button>
+  <div class="lock-menu-wrap hidden" id="assignedTaskWrap"><button class="lock-menu-toggle" id="assignedTaskBtn" type="button">Assigned Task <span class="lock-menu-arrow">⌄</span></button><div class="lock-submenu"><button data-tab="pending_jobs">Pending list</button><button data-tab="assigned_done">Done list</button></div></div>
+  <div class="lock-menu-wrap hidden" id="allAssignedTaskWrap"><button class="lock-menu-toggle" id="allAssignedTaskBtn" type="button">All Assigned Task <span class="lock-menu-arrow">⌄</span></button><div class="lock-submenu"><button data-tab="all_tasks_pending">Pending list</button><button data-tab="all_tasks_done">Done list</button><button data-tab="task_dashboard">Task Dashboard</button></div></div>
   <div class="lock-menu-wrap hidden" id="salesMenuWrap"><button class="lock-menu-toggle" id="salesMenuBtn" type="button">Sales Update <span class="lock-menu-arrow">⌄</span></button><div class="lock-submenu"><button data-tab="sales_dashboard">Sales Dashboard</button><button data-tab="sales_orders">Order Wise Status</button></div></div>
   <div class="lock-menu-wrap hidden" id="loadMenuWrap"><button class="lock-menu-toggle" id="loadMenuBtn" type="button">Load <span class="lock-menu-arrow">⌄</span></button><div class="lock-submenu"><button data-tab="load_delivery">Delivery</button><button data-tab="load_dyeing">Dyeing</button></div></div>
   <div class="data-menu-wrap" id="dataMenuWrap" data-days-menu-key="data">
@@ -4104,6 +4137,9 @@ const LOAD_MENU_ITEMS=[
  ['load_dyeing','Dyeing Load','View and export Dyeing Load']
 ];
 const LOAD_TABS=LOAD_MENU_ITEMS.map(([key])=>key);
+const V125_MINE_TABS=['pending_jobs','assigned_done'];
+const V125_ALL_TABS=['all_tasks_pending','all_tasks_done','task_dashboard'];
+const V125_TASK_TABS=[...V125_MINE_TABS,...V125_ALL_TABS];
 const MENU_DEFS=[
   {key:'overview',label:'Overview'},
   {key:'delivery',label:'Delivery'},
@@ -4122,7 +4158,8 @@ const MENU_DEFS=[
   {key:'ott_overall',label:'Overall OTT'},
   {key:'lock_board',label:'Lock Plan Details Board'},
   {key:'lock_event',label:'Event Detail'},
-  {key:'pending_jobs',label:'Pending Job'},
+  {key:'pending_jobs',label:'Assigned Task'},
+  {key:'all_assigned_tasks',label:'All Assigned Task'},
   {key:'sales_dashboard',label:'Sales Dashboard'},
   {key:'sales_orders',label:'Order Wise Status'},
   ...LOAD_MENU_ITEMS.map(([key,label])=>({key,label:'Load — '+label})),
@@ -4152,7 +4189,7 @@ const CONVERTER_PERMISSION_KEYS=[
   'converter_cp_upload_01','converter_cp_upload_02','converter_cp_upload_03','converter_cp_upload_04','converter_cp_upload_05','converter_cp_upload_06','converter_cp_download'
 ];
 const DEFAULT_PERMISSIONS={
-  sales_dashboard:false,sales_orders:false,upload_sales_update:false,pending_jobs:false,...Object.fromEntries(LOAD_TABS.map(key=>[key,false])),upload_slow_moving:false,upload_delivery_load:false,
+  sales_dashboard:false,sales_orders:false,upload_sales_update:false,pending_jobs:false,all_assigned_tasks:false,...Object.fromEntries(LOAD_TABS.map(key=>[key,false])),upload_slow_moving:false,upload_delivery_load:false,
   overview:true,dyeing:true,knitting:true,finishing:true,delivery:true,yarn:true,chemical:true,etl:true,
   ott_yarn:true,ott_knitting:true,ott_dyeing:true,ott_delivery:true,ott_lock:true,ott_booking:true,ott_overall:true,
   lock_board:true,lock_event:true,daily_summary:true,data:false,days_setup:false,target_setup:false,converter:false,order_closure:false,upload_order_closure:false,breakdown_finishing:false,upload_breakdown_finishing:false,breakdown_dyeing:false,upload_breakdown_dyeing:false,
@@ -6402,6 +6439,8 @@ function effectivePermissions(){
 function canAccess(tab){
   if(tab==='users'||tab==='supabase_monitor')return state.profile?.role==='admin';
   const p=effectivePermissions();
+  if(V125_MINE_TABS.includes(tab))return p.pending_jobs===true;
+  if(V125_ALL_TABS.includes(tab))return p.all_assigned_tasks===true;
   if(tab==='data')return p.data===true||DATA_UPLOAD_PERMISSION_KEYS.some(k=>p[k]===true);
   return p[tab]===true
 }
@@ -6410,7 +6449,7 @@ function applyMenuPermissions(){
   const p=effectivePermissions();
   $$('.kpi-submenu button[data-tab]').forEach(b=>b.classList.toggle('hidden',p[b.dataset.tab]!==true));
   $$('.ott-submenu button[data-tab]').forEach(b=>b.classList.toggle('hidden',p[b.dataset.tab]!==true));
-  $$('.lock-submenu button[data-tab]').forEach(b=>b.classList.toggle('hidden',p[b.dataset.tab]!==true));
+  $$('.lock-submenu button[data-tab]').forEach(b=>b.classList.toggle('hidden',!canAccess(b.dataset.tab)));
   $$('.data-submenu button[data-tab]').forEach(b=>{
     const tab=b.dataset.tab;
     const visible=tab==='data'?(p.data===true||DATA_UPLOAD_PERMISSION_KEYS.some(k=>p[k]===true)):p[tab]===true;
@@ -6422,7 +6461,8 @@ function applyMenuPermissions(){
   const lockWrap=$('#lockMenuWrap');if(lockWrap)lockWrap.classList.toggle('hidden',!(p.lock_board===true||p.lock_event===true));
   $('#salesMenuWrap')?.classList.toggle('hidden',!(p.sales_dashboard===true||p.sales_orders===true));
   $('#loadMenuWrap')?.classList.toggle('hidden',!LOAD_TABS.some(t=>p[t]===true));
-  $('.nav>button[data-tab="pending_jobs"]')?.classList.toggle('hidden',p.pending_jobs!==true);
+  $('#assignedTaskWrap')?.classList.toggle('hidden',p.pending_jobs!==true);
+  $('#allAssignedTaskWrap')?.classList.toggle('hidden',p.all_assigned_tasks!==true);
   const dailyBtn=$('.nav>button[data-tab="daily_summary"]');if(dailyBtn)dailyBtn.classList.toggle('hidden',p.daily_summary!==true);
 
   const dataWrap=$('#dataMenuWrap');
@@ -6443,6 +6483,7 @@ function applyMenuPermissions(){
     else if(canAccess('lock_board'))state.tab='lock_board';
     else if(canAccess('lock_event'))state.tab='lock_event';
     else if(canAccess('pending_jobs'))state.tab='pending_jobs';
+    else if(canAccess('all_tasks_pending'))state.tab='all_tasks_pending';
     else if(canAccess('sales_dashboard'))state.tab='sales_dashboard';
     else if(canAccess('sales_orders'))state.tab='sales_orders';
     else if(LOAD_TABS.some(t=>canAccess(t)))state.tab=LOAD_TABS.find(t=>canAccess(t));
@@ -6479,8 +6520,11 @@ const USER_PERMISSION_GROUPS=[
   ]},
   {key:'lock',title:'Lock Plan Details',icon:'LP',desc:'Detailed Lock Plan management and event investigation',items:[
     ['lock_board','Lock Plan Details Board','Cards, charts and management reports'],
-    ['lock_event','Event Detail','Event-level table and job assignments'],
-    ['pending_jobs','Pending Job','View and act on jobs assigned to this user']
+    ['lock_event','Event Detail','Event-level table and job assignments']
+  ]},
+  {key:'assigned_tasks',title:'Assigned Task',icon:'TASK',desc:'Personal task workflow and restricted all-user monitoring',items:[
+    ['pending_jobs','Assigned Task','View and act on own tasks; Pending and Done lists'],
+    ['all_assigned_tasks','All Assigned Task','View all users’ tasks and KPI dashboard; cannot change other users’ tasks']
   ]},
   {key:'sales_access',title:'Sales Update',icon:'SALE',desc:'Daily sales snapshot and order-wise status',items:[['sales_dashboard','Sales Dashboard','View sales KPIs and charts'],['sales_orders','Order Wise Status','View order and colour details'],['upload_sales_update','Sales source access (legacy)','Legacy V89 source access; V90 publication is Admin-only without SQL']]},
   {key:'load_access',title:'Load',icon:'LOAD',desc:'Independent Load dashboard access and shared source upload',items:[...LOAD_MENU_ITEMS,['upload_delivery_load','Upload Delivery Load','Upload / replace Delivery Load source without granting dashboard view access']]},
@@ -8126,7 +8170,7 @@ function lpdDetailTable(rows,limit=600,mode='event'){
     <th class="num">Booking</th><th class="num">Delivery</th><th class="num">Del. Bal</th><th class="num">RFD</th><th class="num">NRFD</th><th class="num">WIP</th>
     <th class="num">Knit ok</th><th class="num">Knit Bal</th><th class="num">Dye Ok</th><th class="num">Dye Bal</th>
     <th>Status</th><th>OTT</th><th>Details</th>${pendingMode?'<th>Note</th><th>Action</th>':'<th>Assign To</th>'}
-  </tr></thead><tbody>${body||`<tr><td colspan="${pendingMode?25:24}">${pendingMode?'No open jobs match the current filters.':'No records match the current filters.'}</td></tr>`}</tbody></table></div>
+  </tr></thead><tbody>${body||`<tr><td colspan="${pendingMode?25:24}">${pendingMode?'No tasks match the current filters.':'No records match the current filters.'}</td></tr>`}</tbody></table></div>
   ${rows.length>limit?`<div class="note">Showing first ${limit.toLocaleString()} of ${rows.length.toLocaleString()} filtered event rows.</div>`:''}`
 }
 function lpdFilterPanel(mode='board'){
@@ -8402,43 +8446,43 @@ function bindLpdReasonPopups(){
 
 
 
-/* V124 — Event Detail assignments and the independent Pending Job menu. */
+/* V125 — Event Detail assignments and personal/all-user task menus. */
 const V124_SNAPSHOT_FIELDS=['BookingNo','Event','Floor','ProgramType','Buyer','PMC','LockPlan','LockPlanRaw','Actual','OTD','Status','BookingQty','DeliveryQty','DeliveryBal','RFD','NRFD','WIP','KnitOk','KnitBal','DyeOk','DyeBal','DetailReason','Responsible','Week'];
 const V124_STATUSES=['Pending','Working','Done','By Pass'];
 function v124Key(booking,event){return JSON.stringify([v106BookingKey(booking),String(event??'').trim().toUpperCase()])}
 function v124KeyForRow(row){return v124Key(row.BookingNo,row.Event)}
 function v124EventKeys(events){const map=new Map();for(const r of events||[]){const key=v106BookingKey(r.BookingNo),event=String(r.Event||'').toUpperCase();if(!key||!['START','END'].includes(event))continue;if(!map.has(key))map.set(key,new Set());map.get(key).add(event)}return Object.fromEntries([...map].map(([k,v])=>[k,[...v]]))}
 function v124Snapshot(row){return Object.fromEntries(V124_SNAPSHOT_FIELDS.map(k=>[k,row[k]??null]))}
-function v124Draft(row){state.v124Drafts=state.v124Drafts||new Map();const key=v124KeyForRow(row);if(!state.v124Drafts.has(key))state.v124Drafts.set(key,{note:'',users:[],msg:'',busy:false,saved:''});return state.v124Drafts.get(key)}
-function v124Signature(d){return JSON.stringify([d.note.trim(),d.users.map(u=>u.id).sort()])}
-function v124CanSave(d){return !!d.note.trim()&&d.note.length<=4000&&d.users.length>0&&!d.busy&&v124Signature(d)!==d.saved}
-function v124IssuedText(row){const items=state.v124Issued?.get(v124KeyForRow(row))||[];return items.map(x=>x.assignee_name+' ('+x.status+'): '+x.assigned_note).join('\n')}
+function v124Draft(row){
+ if(state.v125DraftOwner!==state.profile?.id){state.v125DraftOwner=state.profile?.id;state.v124Drafts=new Map()}
+ state.v124Drafts=state.v124Drafts||new Map();const key=v124KeyForRow(row);
+ if(!state.v124Drafts.has(key))state.v124Drafts.set(key,{users:[],msg:'',busy:false,request:null});
+ return state.v124Drafts.get(key)
+}
+function v124CanSave(d){return !d.busy&&d.users.length>0&&d.users.length<=100&&d.users.every(u=>u.note.trim()&&u.note.length<=4000)&&!!d.request}
+function v125DateTime(value){
+ if(!value)return '—';const d=new Date(value);if(isNaN(d))return '—';
+ return new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'Asia/Dhaka'}).format(d);
+}
 function v124AssignCell(row,i){
- const d=v124Draft(row),saved=v124IssuedText(row),names=d.users.map(u=>u.name).join(', ');
- return `<td class="v124-assign-cell" data-v124-cell="${i}"><div class="v124-assign-grid"><textarea data-v124-note rows="1" maxlength="4000" aria-label="Assignment note for ${esc(row.BookingNo)} ${esc(row.Event)}" placeholder="Note">${esc(d.note)}</textarea><button type="button" class="v124-users-btn" data-v124-users title="${esc(names||'Select user(s)')}">${esc(names||'User(s) ▾')}</button><button type="button" class="btn primary v124-save" data-v124-save ${v124CanSave(d)?'':'disabled'}>Save</button></div><div class="v124-assigned-summary" data-v124-issued title="${esc(saved)}">${esc(saved.replace(/\n/g,' · '))}</div><div class="v124-cell-status" data-v124-message role="status">${esc(d.msg)}</div></td>`
+ const d=v124Draft(row),names=d.users.map(u=>u.name).join(', ');
+ return `<td class="v124-assign-cell v125-assign-cell" data-v124-cell="${i}"><div class="v125-assign-grid"><button type="button" class="v124-users-btn" data-v124-users title="${esc(names||'Select user(s) and enter individual notes')}">${d.users.length?d.users.length+' user(s)':'User(s) ▾'}</button><button type="button" class="v125-history-btn" data-v125-history title="View assignment notes and history" aria-label="Assignment history for ${esc(row.BookingNo)} ${esc(row.Event)}">↗</button><button type="button" class="btn primary v124-save" data-v124-save ${v124CanSave(d)?'':'disabled'}>Save</button></div><div class="v124-cell-status" data-v124-message role="status">${esc(d.msg)}</div></td>`
 }
 function v124SyncCells(key){
  $$('[data-v124-cell]').forEach(cell=>{const r=state.lpdPopupRows?.[Number(cell.dataset.v124Cell)];if(!r||v124KeyForRow(r)!==key)return;
-  const d=v124Draft(r),input=cell.querySelector('[data-v124-note]'),users=cell.querySelector('[data-v124-users]'),save=cell.querySelector('[data-v124-save]'),summary=cell.querySelector('[data-v124-issued]');const names=d.users.map(u=>u.name).join(', '),saved=v124IssuedText(r);
-  if(input!==document.activeElement)input.value=d.note;input.disabled=d.busy;users.disabled=d.busy;users.textContent=names||'User(s) ▾';users.title=names||'Select user(s)';save.disabled=!v124CanSave(d);summary.textContent=saved.replace(/\n/g,' · ');summary.title=saved;cell.querySelector('[data-v124-message]').textContent=d.msg;
+  const d=v124Draft(r),users=cell.querySelector('[data-v124-users]'),save=cell.querySelector('[data-v124-save]');
+  users.disabled=d.busy;users.textContent=d.users.length?d.users.length+' user(s)':'User(s) ▾';users.title=d.users.map(u=>u.name).join(', ')||'Select user(s) and enter individual notes';save.disabled=!v124CanSave(d);cell.querySelector('[data-v124-message]').textContent=d.msg;
  })
 }
 async function v124RPC(name,args={}){
  const result=await sb.rpc(name,args);if(result.error)throw Error(result.error.message||'Request failed');return result.data;
-}
-async function v124FetchIssued(force=false){
- if(!canAccess('lock_event')||(!force&&state.v124Issued instanceof Map))return;
- const identity=state.profile?.id;
- try{const rows=await v124RPC('v124_issued_jobs');if(state.profile?.id!==identity)return;const map=new Map();
- for(const r of Array.isArray(rows)?rows:[]){const k=v124Key(r.booking_key,r.event_code);if(!map.has(k))map.set(k,[]);map.get(k).push(r)}
- state.v124Issued=map;if(state.tab==='lock_event')$$('[data-v124-cell]').forEach(cell=>{const row=state.lpdPopupRows?.[Number(cell.dataset.v124Cell)];if(row){const text=v124IssuedText(row),el=cell.querySelector('[data-v124-issued]');el.textContent=text.replace(/\n/g,' · ');el.title=text}});
- }catch(e){if(state.tab==='lock_event'&&$('#v124AssignHint'))$('#v124AssignHint').textContent='Assignment service unavailable. Run the V124 SQL migration, then refresh.'}
 }
 function v124JobModalHTML(){return `<div class="lpd-row-popup v124-job-modal hidden" id="v124JobModal" role="dialog" aria-modal="true" aria-labelledby="v124ModalTitle"><div class="lpd-row-popup-card v124-job-modal-card"><div class="lpd-row-popup-head"><h3 id="v124ModalTitle">Job</h3><button id="v124ModalClose" aria-label="Close" type="button">×</button></div><div class="lpd-row-popup-body" id="v124ModalBody"></div></div></div>`}
 function v124CloseModal(){const m=$('#v124JobModal');if(!m)return;m.classList.add('hidden');state.v124ModalSerial=(state.v124ModalSerial||0)+1;state.v124ReturnFocus?.focus?.();state.v124ReturnFocus=null}
 function v124OpenModal(title,html,trigger){
  const modal=$('#v124JobModal');if(!modal)return null;
  const serial=state.v124ModalSerial=(state.v124ModalSerial||0)+1;
+ modal.classList.remove('v125-wide-modal');
  state.v124ReturnFocus=trigger||null;$('#v124ModalTitle').textContent=title;$('#v124ModalBody').innerHTML=html;modal.classList.remove('hidden');
  $('#v124ModalClose').onclick=v124CloseModal;modal.onclick=e=>{if(e.target===modal)v124CloseModal()};modal.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();v124CloseModal()}};$('#v124ModalClose').focus();
  return {serial,modal};
@@ -8446,7 +8490,7 @@ function v124OpenModal(title,html,trigger){
 function v124ModalCurrent(token){return !!token&&token.modal===$('#v124JobModal')&&token.serial===state.v124ModalSerial&&!token.modal.classList.contains('hidden')}
 function v124UserPickerHTML(users,selected=[]){
  const set=new Set(selected);
- return `<div class="v124-user-picker"><label class="v124-label" for="v124UserSearch">User(s)</label><input id="v124UserSearch" type="search" placeholder="Search users"><div class="v124-user-list" id="v124UserList">${users.length?users.map(u=>`<label data-v124-user-option><input type="checkbox" value="${esc(u.id)}" ${set.has(u.id)?'checked':''}><span>${esc(u.name)}</span></label>`).join(''):'<div class="note">No eligible active users. Enable Pending Job permission in User Management.</div>'}</div><div class="v124-picker-controls"><button id="v124PickAll" class="btn" type="button">Select visible</button><button id="v124PickNone" class="btn" type="button">Clear</button><span id="v124PickCount" class="note"></span></div></div>`
+ return `<div class="v124-user-picker"><label class="v124-label" for="v124UserSearch">User(s)</label><input id="v124UserSearch" type="search" placeholder="Search users"><div class="v124-user-list" id="v124UserList">${users.length?users.map(u=>`<label data-v124-user-option><input type="checkbox" value="${esc(u.id)}" ${set.has(u.id)?'checked':''}><span>${esc(u.name)}</span></label>`).join(''):'<div class="note">No eligible active users. Enable Assigned Task permission in User Management.</div>'}</div><div class="v124-picker-controls"><button id="v124PickAll" class="btn" type="button">Select visible</button><button id="v124PickNone" class="btn" type="button">Clear</button><span id="v124PickCount" class="note"></span></div></div>`
 }
 function v124BindUserPicker(onchange=()=>{}){
  const list=$('#v124UserList'),search=$('#v124UserSearch');if(!list||!search)return;
@@ -8455,73 +8499,129 @@ function v124BindUserPicker(onchange=()=>{}){
  list.onchange=sync;$('#v124PickAll').onclick=()=>{for(const b of boxes())if(!b.closest('label').hidden)b.checked=true;sync()};$('#v124PickNone').onclick=()=>{for(const b of boxes())b.checked=false;sync()};sync()
 }
 function v124SelectedUsers(){return $$('#v124UserList input[type=checkbox]:checked').map(b=>b.value)}
+function v125AssignmentPickerHTML(users,draft){
+ const notes=new Map(draft.users.map(u=>[u.id,u.note]));
+ return `<div class="v125-picker-head"><b>User(s)</b><b>Notes</b></div><input id="v125AssignSearch" type="search" placeholder="Search users"><div class="v125-assign-user-list" id="v125AssignList">${users.length?users.map(u=>`<div class="v125-assign-user" data-v125-user-row><label><input type="checkbox" value="${esc(u.id)}" ${notes.has(u.id)?'checked':''}><span>${esc(u.name)}</span></label><textarea rows="1" maxlength="4000" aria-label="Note for ${esc(u.name)}" placeholder="Enter note…">${esc(notes.get(u.id)||'')}</textarea></div>`).join(''):'<div class="note">No eligible active users. Enable Assigned Task permission in User Management.</div>'}</div><div class="v124-picker-controls"><button id="v125PickAll" class="btn">Select visible</button><button id="v125PickNone" class="btn">Clear</button><span id="v125PickCount" class="note"></span></div>`
+}
+function v125PickerSelection(users){
+ const map=new Map(users.map(u=>[u.id,u]));
+ return $$('#v125AssignList [data-v125-user-row]').flatMap(el=>{const box=el.querySelector('input'),u=map.get(box.value);return box.checked&&u?[{...u,note:el.querySelector('textarea').value.trim()}]:[]});
+}
 async function v124ChooseAssignmentUsers(row,trigger){
  if(!canAccess('lock_event'))return;const d=v124Draft(row),key=v124KeyForRow(row);
  const token=v124OpenModal('Assign To · '+row.BookingNo+' · '+row.Event,'<div class="note" role="status">Loading users…</div>',trigger);
+ if(!token)return;token.modal.classList.add('v125-wide-modal');
  try{const result=await v124RPC('v124_job_users',{p_purpose:'assign'});if(!v124ModalCurrent(token))return;
  const users=Array.isArray(result)?result:[];
- $('#v124ModalBody').innerHTML=v124UserPickerHTML(users,d.users.map(x=>x.id))+`<div class="v124-modal-actions"><span class="note" id="v124PickerError" role="status"></span><button class="btn" id="v124UserCancel" type="button">Cancel</button><button class="btn primary" id="v124UserApply" type="button">Apply</button></div>`;
- v124BindUserPicker();$('#v124UserCancel').onclick=v124CloseModal;
- $('#v124UserApply').onclick=()=>{const ids=v124SelectedUsers();if(ids.length>100){$('#v124PickerError').textContent='Select a maximum of 100 users.';return}d.users=users.filter(u=>ids.includes(u.id));d.msg='';v124CloseModal();v124SyncCells(key)};
+ $('#v124ModalBody').innerHTML=v125AssignmentPickerHTML(users,d)+`<div class="v124-modal-actions"><span class="note" id="v124PickerError" role="status"></span><button class="btn" id="v124UserCancel" type="button">Cancel</button><button class="btn primary" id="v124UserApply" type="button">Apply</button></div>`;
+ const list=$('#v125AssignList'),rows=()=>[...list.querySelectorAll('[data-v125-user-row]')],sync=()=>{const picks=v125PickerSelection(users);$('#v125PickCount').textContent=picks.length+' selected';$('#v124UserApply').disabled=picks.length>100||picks.some(u=>!u.note||u.note.length>4000);$('#v124PickerError').textContent=picks.length>100?'Select at most 100 users.':picks.some(u=>!u.note)?'Enter a note for each selected user.':''};
+ $('#v125AssignSearch').oninput=e=>{const q=e.target.value.trim().toLowerCase();rows().forEach(el=>el.hidden=!el.querySelector('label').textContent.toLowerCase().includes(q))};
+ list.onchange=sync;list.oninput=sync;
+ $('#v125PickAll').onclick=()=>{rows().forEach(el=>{if(!el.hidden)el.querySelector('input').checked=true});sync()};
+ $('#v125PickNone').onclick=()=>{rows().forEach(el=>{el.querySelector('input').checked=false});sync()};
+ $('#v124UserCancel').onclick=v124CloseModal;
+ $('#v124UserApply').onclick=()=>{if($('#v124UserApply').disabled)return;const picks=v125PickerSelection(users);if(JSON.stringify(picks)!==JSON.stringify(d.users)||!d.request)d.request=crypto.randomUUID();d.users=picks;d.msg='';v124CloseModal();v124SyncCells(key)};
+ sync();
  }catch(e){if(v124ModalCurrent(token))$('#v124ModalBody').textContent=e.message}
+}
+function v125HistoryHTML(rows){
+ return `<div class="v125-history-scroll"><table class="v125-history-table"><thead><tr><th>Assigned to</th><th>Note</th><th>Assigned by</th><th>Date &amp; Time</th><th>Status</th></tr></thead><tbody>${rows.length?rows.map(j=>`<tr><td>${esc(j.assignee_name||'—')}</td><td class="v125-history-note">${esc(j.assigned_note)}</td><td>${esc(j.assigned_by_name||'—')}</td><td>${esc(v125DateTime(j.created_at))}</td><td>${v125StatusBadge(j.status)}</td></tr>`).join(''):'<tr><td colspan="5">No assignments for this event.</td></tr>'}</tbody></table></div><div class="v124-modal-actions"><span class="note">${rows.length} assignment(s) · Bangladesh time</span><button type="button" class="btn primary" id="v125HistoryOK">OK</button></div>`
+}
+async function v125OpenHistory(row,trigger){
+ if(!canAccess('lock_event'))return;
+ const token=v124OpenModal('Assign To · '+row.BookingNo+' · '+row.Event,'<div class="note" role="status">Loading assignments…</div>',trigger);
+ if(!token)return;token.modal.classList.add('v125-wide-modal');
+ try{const result=await v124RPC('v125_event_assignments',{p_booking:v106BookingKey(row.BookingNo),p_event:String(row.Event).toUpperCase()});if(!v124ModalCurrent(token))return;$('#v124ModalBody').innerHTML=v125HistoryHTML(Array.isArray(result)?result:[]);$('#v125HistoryOK').onclick=v124CloseModal}
+ catch(e){if(v124ModalCurrent(token))$('#v124ModalBody').textContent=e.message}
 }
 async function v124SaveAssignment(row){
  const d=v124Draft(row),key=v124KeyForRow(row);if(!canAccess('lock_event')||!v124CanSave(d))return;
  d.busy=true;d.msg='Saving…';v124SyncCells(key);
- try{const result=await v124RPC('v124_assign_event',{p_snapshot:v124Snapshot(row),p_note:d.note.trim(),p_users:d.users.map(u=>u.id)});
- d.saved=v124Signature(d);d.msg=`Saved: ${Number(result?.added)||0} new · ${Number(result?.updated)||0} updated${result?.skipped?' · '+result.skipped+' already assigned by another user':''}`;
- await v124FetchIssued(true);
+ try{const result=await v124RPC('v125_assign_event',{p_snapshot:v124Snapshot(row),p_assignments:d.users.map(u=>({id:u.id,note:u.note})),p_request:d.request});
+ d.msg=`Saved: ${(Number(result?.added)||0)+(Number(result?.already_saved)||0)} task(s)`;d.users=[];d.request=null;
  }catch(e){d.msg=e.message}finally{d.busy=false;if(state.tab==='lock_event')v124SyncCells(key)}
 }
 function v124BindAssignments(){
  $$('[data-v124-cell]').forEach(cell=>{const row=state.lpdPopupRows?.[Number(cell.dataset.v124Cell)];if(!row)return;
- const d=v124Draft(row),key=v124KeyForRow(row);
- cell.querySelector('[data-v124-note]').oninput=e=>{d.note=e.target.value;d.msg='';v124SyncCells(key)};
  cell.querySelector('[data-v124-users]').onclick=e=>v124ChooseAssignmentUsers(row,e.currentTarget);
+ cell.querySelector('[data-v125-history]').onclick=e=>v125OpenHistory(row,e.currentTarget);
  cell.querySelector('[data-v124-save]').onclick=()=>v124SaveAssignment(row)
- });v124FetchIssued()
+ })
 }
 function v124PendingRows(jobs){
- // Pending-only viewers receive the assigned event snapshot, not a new grant
- // of Event Detail or Delivery Load permission. Authorized Event Detail viewers
- // may see updated values for the exact assigned event if it still exists.
+ // Only events explicitly assigned are returned. Existing Event Detail access
+ // can show current source values; task-only users see the saved snapshot.
  const live=new Map();if(canAccess('lock_event'))for(const r of v106EventRows())if(!live.has(v124KeyForRow(r)))live.set(v124KeyForRow(r),r);
- return (jobs||[]).filter(j=>j.status!=='Done'&&j.event_snapshot).map(j=>({...j.event_snapshot,...(live.get(v124Key(j.booking_key,j.event_code))||{}),_v124Job:j}))
+ return (jobs||[]).filter(j=>j.event_snapshot).map(j=>({...j.event_snapshot,...(live.get(v124Key(j.booking_key,j.event_code))||{}),_v124Job:j}))
 }
+function v125StatusBadge(status){const cls=status==='Working'?'working':status==='By Pass'?'bypass':status==='Done'?'done':'pending';return `<span class="v124-action-btn v125-status ${cls}">${esc(status||'Pending')}</span>`}
+function v125CanAct(job){return job.status!=='Done'&&job.assignee_id===state.profile?.id&&canAccess('pending_jobs')}
 function v124PendingCells(row,i){
  const job=row._v124Job||{},action=job.status||'Pending',notes=job.assigned_note||'';
  const cls=action==='Working'?'working':action==='By Pass'?'bypass':'pending';
- return `<td class="v124-pending-note"><span>${esc(notes)}</span><small>From: ${esc(job.assigned_by_name||'—')}</small></td><td class="v124-pending-action"><button type="button" class="v124-action-btn ${cls}" data-v124-action="${i}">${esc(action)} ▾</button>${job.action_note?`<small title="${esc(job.action_note)}">${esc(job.action_note)}</small>`:''}</td>`
+ return `<td class="v124-pending-note"><span class="v125-task-note">${esc(notes)}</span><small><b>Assigned to:</b> ${esc(job.assignee_name||'—')}</small><small><b>Assigned by:</b> ${esc(job.assigned_by_name||'—')}</small><small><b>Assigned date &amp; time:</b> ${esc(v125DateTime(job.created_at))}</small></td><td class="v124-pending-action">${v125CanAct(job)?`<button type="button" class="v124-action-btn ${cls}" data-v124-action="${i}">${esc(action)} ▾</button>`:v125StatusBadge(action)}${job.action_note?`<small title="${esc(job.action_note)}">${esc(job.action_note)}</small>`:''}${action==='Done'?`<small>Done: ${esc(v125DateTime(job.updated_at))}</small>`:''}</td>`
 }
-function v124PendingFiltered(){
- const f=state.v124PendingFilter||{},q=String(f.search||'').trim().toLowerCase();
- return v124PendingRows(state.v124PendingJobs||[]).filter(r=>(!f.status||r._v124Job.status===f.status)&&(!q||[r.BookingNo,r.Event,r.Buyer,r.Floor,r._v124Job.assigned_note,r._v124Job.assigned_by_name].some(x=>String(x||'').toLowerCase().includes(q))));
+function v125TaskMode(tab=state.tab){return {all:V125_ALL_TABS.includes(tab),done:tab==='assigned_done'||tab==='all_tasks_done'}}
+function v125TaskFilters(tab){state.v125TaskFilters=state.v125TaskFilters||{};return state.v125TaskFilters[tab]||(state.v125TaskFilters[tab]={search:'',status:'',user:'',page:0})}
+function v124PendingFiltered(jobs,f){
+ const q=String(f.search||'').trim().toLowerCase();
+ return v124PendingRows(jobs).filter(r=>(!f.status||r._v124Job.status===f.status)&&(!f.user||r._v124Job.assignee_id===f.user)&&(!q||[r.BookingNo,r.Event,r.Buyer,r.Floor,r._v124Job.assigned_note,r._v124Job.assigned_by_name,r._v124Job.assignee_name,r._v124Job.action_note].some(x=>String(x||'').toLowerCase().includes(q))));
 }
-function v124DrawPending(){
- if(state.tab!=='pending_jobs'||!canAccess('pending_jobs')||!$('#v124PendingBody'))return;
- const f=state.v124PendingFilter||(state.v124PendingFilter={search:'',status:'',page:0}),all=v124PendingFiltered(),size=150,pages=Math.max(1,Math.ceil(all.length/size));
+function v125DrawTasks(tab,jobs){
+ if(state.tab!==tab||!canAccess(tab)||!$('#v124PendingBody'))return;
+ const f=v125TaskFilters(tab),all=v124PendingFiltered(jobs,f),size=150,pages=Math.max(1,Math.ceil(all.length/size));
  f.page=Math.min(Math.max(0,f.page||0),pages-1);
  const visible=all.slice(f.page*size,(f.page+1)*size);
- $('#v124PendingCaption').textContent=`${all.length} open event job(s) · Page ${f.page+1} / ${pages}`;
+ $('#v124PendingCaption').textContent=`${all.length} task(s) · ${new Set(all.map(r=>v106BookingKey(r.BookingNo))).size} booking(s) · Page ${f.page+1} / ${pages}`;
  $('#v124PendingPrev').disabled=f.page===0;$('#v124PendingNext').disabled=f.page>=pages-1;
  $('#v124PendingBody').innerHTML=`<div class="panel lock-detail-table lock-event-direct">${lpdDetailTable(visible,size,'pending')}</div>`;
  $$('[data-v124-action]').forEach(b=>b.onclick=()=>v124OpenAction(state.lpdPopupRows?.[Number(b.dataset.v124Action)],b));
  if(canAccess('lock_event')){bindLpdReasonPopups();bindPmcUrgentPopups();bindV115NrfdPopups()}bindLpdMeetingSelection();
 }
 async function renderPendingJobs(){
- metricCardSet([]);if(!canAccess('pending_jobs'))return;
- const f=state.v124PendingFilter||(state.v124PendingFilter={search:'',status:'',page:0}),req=state.v124PendingRequest=(state.v124PendingRequest||0)+1;
- $('#content').innerHTML=`<div class="lock-detail-page lock-event-only"><div class="lock-detail-filter"><div class="lock-detail-head"><div><h2>Pending Job</h2><div class="meta" id="v124PendingCaption">Jobs assigned to you</div></div><div class="lock-detail-actions"><button class="btn" id="v124PendingRefresh">Refresh jobs</button></div></div><div class="v124-pending-filters"><label>Search<input id="v124PendingSearch" type="search" value="${esc(f.search)}" placeholder="Booking, buyer, note…"></label><label>Action status<select id="v124PendingStatus"><option value="">All open statuses</option>${V124_STATUSES.filter(s=>s!=='Done').map(s=>`<option ${f.status===s?'selected':''}>${esc(s)}</option>`).join('')}</select></label><div><button class="btn" id="v124PendingPrev" disabled>Previous</button> <button class="btn" id="v124PendingNext" disabled>Next</button></div></div></div><div id="v124PendingBody" role="status"><div class="note">Loading assigned jobs…</div></div>${lpdReasonPopupHTML()}${pmcUrgentPopupHTML()}${v115NrfdPopupHTML()}${lpdMeetingZoomHTML()}${v124JobModalHTML()}</div>`;
+ metricCardSet([]);const tab=state.tab;if(!V125_TASK_TABS.includes(tab)||tab==='task_dashboard'||!canAccess(tab))return;
+ const {all,done}=v125TaskMode(tab),f=v125TaskFilters(tab),req=state.v124PendingRequest=(state.v124PendingRequest||0)+1,owner=state.profile?.id;
+ const title=(all?'All Assigned Task':'Assigned Task')+' — '+(done?'Done list':'Pending list');
+ $('#content').innerHTML=`<div class="lock-detail-page lock-event-only"><div class="lock-detail-filter"><div class="lock-detail-head"><div><h2>${title}</h2><div class="meta" id="v124PendingCaption">${all?'All users':'Your tasks'} · Bangladesh time</div></div><div class="lock-detail-actions"><button class="btn" id="v124PendingRefresh">Refresh tasks</button></div></div><div class="v124-pending-filters"><label>Search<input id="v124PendingSearch" type="search" value="${esc(f.search)}" placeholder="Booking, user, note…"></label>${!done?`<label>Action status<select id="v124PendingStatus"><option value="">All open statuses</option>${V124_STATUSES.filter(s=>s!=='Done').map(s=>`<option ${f.status===s?'selected':''}>${esc(s)}</option>`).join('')}</select></label>`:''}${all?'<label>Assigned to<select id="v125TaskUser"><option value="">All users</option></select></label>':''}<div><button class="btn" id="v124PendingPrev" disabled>Previous</button> <button class="btn" id="v124PendingNext" disabled>Next</button></div></div></div><div id="v124PendingBody" role="status"><div class="note">Loading assigned tasks…</div></div>${lpdReasonPopupHTML()}${pmcUrgentPopupHTML()}${v115NrfdPopupHTML()}${lpdMeetingZoomHTML()}${v124JobModalHTML()}</div>`;
  $('#v124PendingRefresh').onclick=renderPendingJobs;
- $('#v124PendingSearch').oninput=e=>{f.search=e.target.value;f.page=0;v124DrawPending()};$('#v124PendingStatus').onchange=e=>{f.status=e.target.value;f.page=0;v124DrawPending()};$('#v124PendingPrev').onclick=()=>{f.page--;v124DrawPending()};$('#v124PendingNext').onclick=()=>{f.page++;v124DrawPending()};
- state.v124PendingJobs=[];
- try{const result=await v124RPC('v124_my_jobs');if(state.tab!=='pending_jobs'||req!==state.v124PendingRequest)return;state.v124PendingJobs=Array.isArray(result)?result:[];v124DrawPending()}
- catch(e){if(state.tab==='pending_jobs'&&req===state.v124PendingRequest)$('#v124PendingBody').innerHTML=`<div class="alert">${esc(e.message)}. If V124 is not yet installed, run the SQL migration.</div>`}
+ let jobs=[];const draw=()=>v125DrawTasks(tab,jobs);
+ $('#v124PendingSearch').oninput=e=>{f.search=e.target.value;f.page=0;draw()};
+ if($('#v124PendingStatus'))$('#v124PendingStatus').onchange=e=>{f.status=e.target.value;f.page=0;draw()};
+ $('#v124PendingPrev').onclick=()=>{f.page--;draw()};$('#v124PendingNext').onclick=()=>{f.page++;draw()};
+ try{const result=await v124RPC('v125_jobs',{p_scope:all?'all':'mine',p_done:done});if(state.tab!==tab||req!==state.v124PendingRequest||state.profile?.id!==owner||!canAccess(tab))return;
+ jobs=Array.isArray(result)?result:[];
+ if(all){const names=[...new Map(jobs.map(j=>[j.assignee_id,j.assignee_name])).entries()].sort((a,b)=>String(a[1]).localeCompare(String(b[1]))),select=$('#v125TaskUser');if(f.user&&!names.some(([id])=>id===f.user))f.user='';
+  select.innerHTML='<option value="">All users</option>'+names.map(([id,name])=>`<option value="${esc(id)}" ${f.user===id?'selected':''}>${esc(name||'—')}</option>`).join('');select.onchange=e=>{f.user=e.target.value;f.page=0;draw()};
+ }draw();
+ }catch(e){if(state.tab===tab&&req===state.v124PendingRequest&&state.profile?.id===owner)$('#v124PendingBody').innerHTML=`<div class="alert">${esc(e.message)}. If V125 is not installed, run the SQL migration.</div>`}
+}
+const V125_KPI_STATUS=[['pending','Pending','#b38733','amber'],['done','Done','#247c5d','green'],['working','Working','#4476a0','blue'],['bypass','By Pass','#8262a2','purple']];
+function v125KpiRows(rows,search=''){
+ const q=search.trim().toLowerCase();
+ return (rows||[]).filter(r=>!q||String(r.name||'').toLowerCase().includes(q)).map(r=>{const x={...r};for(const [k] of V125_KPI_STATUS)x[k]=Math.max(0,Number(r[k])||0);x.total=V125_KPI_STATUS.reduce((n,[k])=>n+x[k],0);return x}).sort((a,b)=>b.total-a.total||String(a.name).localeCompare(String(b.name)));
+}
+function v125KpiTotals(rows){return Object.fromEntries(V125_KPI_STATUS.map(([k])=>[k,rows.reduce((n,r)=>n+r[k],0)]))}
+function v125DrawDashboard(rows,search){
+ if(state.tab!=='task_dashboard'||!canAccess('task_dashboard')||!$('#v125DashboardBody'))return;
+ const list=v125KpiRows(rows,search),totals=v125KpiTotals(list),total=Object.values(totals).reduce((a,b)=>a+b,0);destroyCharts();
+ metricCardSet(V125_KPI_STATUS.map(([key,label,,tone])=>kpi(label,fmt(totals[key]),'Tasks',tone)));
+ $('#v125DashboardCaption').textContent=`${list.length} assigned user(s) · ${fmt(total)} total tasks`;
+ $('#v125DashboardBody').innerHTML=panel('User-wise Task Status','Number of individual assigned tasks by current status',`<div class="v125-chart-scroll"><div class="v125-task-chart" style="height:${Math.max(245,list.length*27+70)}px"><canvas id="v125TaskChart"></canvas></div></div>`,true,true)+panel('User-wise KPI Summary','Completion = Done ÷ Total tasks',`<div class="table-wrap"><table class="v125-kpi-table"><thead><tr><th>User</th>${V125_KPI_STATUS.map(([,label])=>`<th class="num">${label}</th>`).join('')}<th class="num">Total</th><th class="num">Completion %</th></tr></thead><tbody>${list.map(r=>`<tr><td>${esc(r.name)}</td>${V125_KPI_STATUS.map(([k])=>`<td class="num">${fmt(r[k])}</td>`).join('')}<td class="num"><b>${fmt(r.total)}</b></td><td class="num">${r.total?(100*r.done/r.total).toFixed(1):'0.0'}%</td></tr>`).join('')||'<tr><td colspan="7">No assigned tasks match the filter.</td></tr>'}</tbody><tfoot><tr><th>Total</th>${V125_KPI_STATUS.map(([k])=>`<th class="num">${fmt(totals[k])}</th>`).join('')}<th class="num">${fmt(total)}</th><th class="num">${total?(100*totals.done/total).toFixed(1):'0.0'}%</th></tr></tfoot></table></div>`,true);
+ const canvas=$('#v125TaskChart');if(!list.length||!canvas||!window.Chart)return;
+ const dark=document.body.classList.contains('dark-mode'),txt=dark?'#b9c9c1':'#58635e',grid=dark?'#31453c':'#e9efed';
+ state.charts.push(new Chart(canvas,{type:'bar',data:{labels:list.map(r=>r.name),datasets:V125_KPI_STATUS.map(([k,label,color])=>({label,data:list.map(r=>r[k]),backgroundColor:color,barThickness:17}))},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:txt,boxWidth:12}}},scales:{x:{stacked:true,beginAtZero:true,grid:{color:grid},ticks:{precision:0,color:txt}},y:{stacked:true,grid:{display:false},ticks:{autoSkip:false,color:txt}}}}}));
+}
+async function v125RenderTaskDashboard(){
+ metricCardSet([]);if(!canAccess('task_dashboard'))return;const req=state.v125DashRequest=(state.v125DashRequest||0)+1,owner=state.profile?.id;
+ $('#content').innerHTML='<div class="lock-detail-page"><div class="lock-detail-filter"><div class="lock-detail-head"><div><h2>Task Dashboard</h2><div class="meta" id="v125DashboardCaption">User-wise task status</div></div><div class="lock-detail-actions"><button class="btn" id="v125DashboardRefresh">Refresh tasks</button></div></div><div class="v124-pending-filters"><label>Search user<input type="search" id="v125DashboardSearch" placeholder="User name"></label></div></div><div id="v125DashboardBody"><div class="note">Loading task KPI…</div></div></div>';
+ $('#v125DashboardRefresh').onclick=v125RenderTaskDashboard;
+ try{const result=await v124RPC('v125_task_dashboard');if(state.tab!=='task_dashboard'||state.v125DashRequest!==req||state.profile?.id!==owner||!canAccess('task_dashboard'))return;const rows=Array.isArray(result)?result:[];$('#v125DashboardSearch').oninput=e=>v125DrawDashboard(rows,e.target.value);v125DrawDashboard(rows,$('#v125DashboardSearch').value)}
+ catch(e){if(state.tab==='task_dashboard'&&state.v125DashRequest===req&&state.profile?.id===owner)$('#v125DashboardBody').innerHTML=`<div class="alert">${esc(e.message)}</div>`}
 }
 async function v124OpenAction(row,trigger){
- if(!row?._v124Job||!canAccess('pending_jobs'))return;const j=row._v124Job;
+ if(!row?._v124Job||!v125CanAct(row._v124Job))return;const j=row._v124Job,tab=state.tab;
  const token=v124OpenModal('Action · '+row.BookingNo+' · '+row.Event,
- `<div class="v124-action-meta"><b>Assigned note</b><div>${esc(j.assigned_note)}</div></div><label class="v124-label" for="v124ActionStatus">Action</label><select id="v124ActionStatus">${V124_STATUSES.map(a=>`<option ${a===j.status?'selected':''}>${esc(a)}</option>`).join('')}</select><label class="v124-label" for="v124ActionNote">Note <span id="v124NoteRequired"></span></label><textarea id="v124ActionNote" rows="4" maxlength="4000" placeholder="Enter an action note">${esc(j.action_note||'')}</textarea><div id="v124BypassUsers" class="hidden"></div><div class="v124-modal-actions"><span id="v124ActionMessage" class="note" role="status"></span><button class="btn" id="v124ActionCancel" type="button">Cancel</button><button class="btn primary" id="v124ActionSave" type="button">Save</button></div>`,trigger);
+ `<div class="v124-action-meta"><b>Assigned note</b><div>${esc(j.assigned_note)}</div><small>Assigned by: ${esc(j.assigned_by_name||'—')} · ${esc(v125DateTime(j.created_at))}</small></div><label class="v124-label" for="v124ActionStatus">Action</label><select id="v124ActionStatus">${V124_STATUSES.map(a=>`<option ${a===j.status?'selected':''}>${esc(a)}</option>`).join('')}</select><label class="v124-label" for="v124ActionNote">Note <span id="v124NoteRequired"></span></label><textarea id="v124ActionNote" rows="4" maxlength="4000" placeholder="Enter an action note">${esc(j.action_note||'')}</textarea><div id="v124BypassUsers" class="hidden"></div><div class="v124-modal-actions"><span id="v124ActionMessage" class="note" role="status"></span><button class="btn" id="v124ActionCancel" type="button">Cancel</button><button class="btn primary" id="v124ActionSave" type="button">Save</button></div>`,trigger);
  if(!token)return;let usersLoaded=false,loading=false,saving=false;
  const status=$('#v124ActionStatus'),note=$('#v124ActionNote'),save=$('#v124ActionSave'),message=$('#v124ActionMessage'),host=$('#v124BypassUsers');
  const sync=()=>{if(!v124ModalCurrent(token))return;const by=status.value==='By Pass';$('#v124NoteRequired').textContent=by?'(required)':'';note.required=by;host.classList.toggle('hidden',!by);const selected=by?v124SelectedUsers().length:0;save.disabled=saving||loading&&by||(by&&(!note.value.trim()||!selected||selected>100))};
@@ -8537,7 +8637,7 @@ async function v124OpenAction(row,trigger){
   const action=status.value,ids=action==='By Pass'?v124SelectedUsers():[];
   if(action==='By Pass'&&(!note.value.trim()||!ids.length))return;const actionNote=note.value.trim();saving=true;status.disabled=true;note.disabled=true;message.textContent='Saving…';sync();
   try{const ok=await v124RPC('v124_update_job',{p_job:j.id,p_revision:j.revision,p_action:action,p_note:actionNote,p_users:ids});if(ok!==true)throw Error('Update was not confirmed');
-   if(state.tab==='pending_jobs'){if(v124ModalCurrent(token))v124CloseModal();await renderPendingJobs()}
+   if(state.tab===tab&&V125_TASK_TABS.includes(tab)){if(v124ModalCurrent(token))v124CloseModal();await renderPendingJobs()}
   }catch(e){if(v124ModalCurrent(token)){message.textContent=e.message;saving=false;status.disabled=false;note.disabled=false;sync()}}
  };update();
 }
@@ -10758,7 +10858,7 @@ function render(){
   const isOtt=OTT_TABS.includes(state.tab),isKpi=KPI_TABS.includes(state.tab),
         isLockDetails=['lock_board','lock_event'].includes(state.tab),isDaily=state.tab==='daily_summary',
         isMonitor=state.tab==='supabase_monitor',isDays=state.tab==='days_setup',
-        special=['data','days_setup','target_setup','converter','order_closure','breakdown_finishing','breakdown_dyeing','users','supabase_monitor','sales_dashboard','sales_orders','pending_jobs',...LOAD_TABS].includes(state.tab)||isOtt||isLockDetails||isDaily;
+        special=['data','days_setup','target_setup','converter','order_closure','breakdown_finishing','breakdown_dyeing','users','supabase_monitor','sales_dashboard','sales_orders',...V125_TASK_TABS,...LOAD_TABS].includes(state.tab)||isOtt||isLockDetails||isDaily;
   $('.toolbar').classList.toggle('hidden',special);$('#exportBtn').classList.toggle('hidden',special||isKpi);
   const isOverview=state.tab==='overview';
   $('.toolbar')?.classList.toggle('overview-toolbar',isOverview);
@@ -10779,12 +10879,14 @@ function render(){
   const lb=$('#lockDetailsBtn');if(lb)lb.classList.toggle('active',['lock_board','lock_event'].includes(state.tab));
   $('#salesMenuBtn')?.classList.toggle('active',['sales_dashboard','sales_orders'].includes(state.tab));
   $('#loadMenuBtn')?.classList.toggle('active',LOAD_TABS.includes(state.tab));
+  $('#assignedTaskBtn')?.classList.toggle('active',V125_MINE_TABS.includes(state.tab));
+  $('#allAssignedTaskBtn')?.classList.toggle('active',V125_ALL_TABS.includes(state.tab));
   const db=$('#dataManagementBtn');if(db)db.classList.toggle('active',['data','days_setup','target_setup'].includes(state.tab));
 
   const fns={
     overview:renderOverview,dyeing:renderDyeing,knitting:renderKnitting,finishing:renderFinishing,delivery:renderDelivery,yarn:renderYarnDyeing,chemical:renderChemicalLab,etl:renderETL,
     ott_yarn:()=>renderOTTDept('ott_yarn'),ott_knitting:()=>renderOTTDept('ott_knitting'),ott_dyeing:()=>renderOTTDept('ott_dyeing'),ott_delivery:()=>renderOTTDept('ott_delivery'),ott_lock:()=>renderOTTDept('ott_lock'),ott_booking:renderOTTBooking,ott_overall:renderOTTOverall,
-    lock_board:renderLockPlanDetailsBoard,lock_event:renderLockPlanEventDetail,pending_jobs:renderPendingJobs,daily_summary:renderDailySummary,sales_dashboard:renderSalesUpdate,sales_orders:renderSalesUpdate,load_delivery:renderDeliveryLoad,load_dyeing:renderDyeingLoad,
+    lock_board:renderLockPlanDetailsBoard,lock_event:renderLockPlanEventDetail,pending_jobs:renderPendingJobs,assigned_done:renderPendingJobs,all_tasks_pending:renderPendingJobs,all_tasks_done:renderPendingJobs,task_dashboard:v125RenderTaskDashboard,daily_summary:renderDailySummary,sales_dashboard:renderSalesUpdate,sales_orders:renderSalesUpdate,load_delivery:renderDeliveryLoad,load_dyeing:renderDyeingLoad,
     data:renderData,days_setup:renderDaysSetup,target_setup:renderTargetSetup,converter:renderConverterStudio,order_closure:renderOrderClosure,breakdown_finishing:renderBreakdownFinishing,breakdown_dyeing:renderDyeingBreakdown,supabase_monitor:renderSupabaseMonitor,users:renderUsers
   };
   if(isKpi)renderKpiToolbarHeading(state.tab);else renderKpiToolbarHeading(null);
@@ -11135,24 +11237,26 @@ function bindUI(){
   $$('.kpi-submenu button[data-tab],.ott-submenu button[data-tab],.lock-submenu button[data-tab],.data-submenu button[data-tab],.nav>button[data-tab]').forEach(b=>b.onclick=()=>{
     if(!canAccess(b.dataset.tab))return;
     state.tab=b.dataset.tab;
-    $('#kpiMenuWrap')?.classList.remove('open');$('#ottMenuWrap')?.classList.remove('open');$('#lockMenuWrap')?.classList.remove('open');$('#dataMenuWrap')?.classList.remove('open');$('#bdMenuWrap')?.classList.remove('open');$('#salesMenuWrap')?.classList.remove('open');$('#loadMenuWrap')?.classList.remove('open');
+    $('#kpiMenuWrap')?.classList.remove('open');$('#ottMenuWrap')?.classList.remove('open');$('#lockMenuWrap')?.classList.remove('open');$('#dataMenuWrap')?.classList.remove('open');$('#bdMenuWrap')?.classList.remove('open');$('#salesMenuWrap')?.classList.remove('open');$('#loadMenuWrap')?.classList.remove('open');$('#assignedTaskWrap')?.classList.remove('open');$('#allAssignedTaskWrap')?.classList.remove('open');
     render()
   });
   const kpiWrap=$('#kpiMenuWrap'),kpiBtn=$('#kpiBoardBtn'),
         ottWrap=$('#ottMenuWrap'),ottBtn=$('#ottBoardBtn'),
         lockWrap=$('#lockMenuWrap'),lockBtn=$('#lockDetailsBtn'),
-        dataWrap=$('#dataMenuWrap'),dataBtn=$('#dataManagementBtn'),bdWrap=$('#bdMenuWrap'),bdBtn=$('#bdMenuBtn'),salesWrap=$('#salesMenuWrap'),salesBtn=$('#salesMenuBtn'),loadWrap=$('#loadMenuWrap'),loadBtn=$('#loadMenuBtn');
-  const closeOthers=keep=>[kpiWrap,ottWrap,lockWrap,dataWrap,bdWrap,salesWrap,loadWrap].forEach(w=>{if(w&&w!==keep)w.classList.remove('open')});
+        dataWrap=$('#dataMenuWrap'),dataBtn=$('#dataManagementBtn'),bdWrap=$('#bdMenuWrap'),bdBtn=$('#bdMenuBtn'),salesWrap=$('#salesMenuWrap'),salesBtn=$('#salesMenuBtn'),loadWrap=$('#loadMenuWrap'),loadBtn=$('#loadMenuBtn'),mineWrap=$('#assignedTaskWrap'),mineBtn=$('#assignedTaskBtn'),allWrap=$('#allAssignedTaskWrap'),allBtn=$('#allAssignedTaskBtn');
+  const closeOthers=keep=>[kpiWrap,ottWrap,lockWrap,dataWrap,bdWrap,salesWrap,loadWrap,mineWrap,allWrap].forEach(w=>{if(w&&w!==keep)w.classList.remove('open')});
   if(kpiBtn)kpiBtn.onclick=e=>{e.stopPropagation();kpiWrap?.classList.toggle('open');closeOthers(kpiWrap)};
   if(ottBtn)ottBtn.onclick=e=>{e.stopPropagation();ottWrap?.classList.toggle('open');closeOthers(ottWrap)};
   if(lockBtn)lockBtn.onclick=e=>{e.stopPropagation();lockWrap?.classList.toggle('open');closeOthers(lockWrap)};
   if(bdBtn)bdBtn.onclick=e=>{e.stopPropagation();bdWrap?.classList.toggle('open');closeOthers(bdWrap)};
   if(salesBtn)salesBtn.onclick=e=>{e.stopPropagation();salesWrap?.classList.toggle('open');closeOthers(salesWrap)};
   if(loadBtn)loadBtn.onclick=e=>{e.stopPropagation();loadWrap?.classList.toggle('open');closeOthers(loadWrap)};
+  if(mineBtn)mineBtn.onclick=e=>{e.stopPropagation();mineWrap?.classList.toggle('open');closeOthers(mineWrap)};
+  if(allBtn)allBtn.onclick=e=>{e.stopPropagation();allWrap?.classList.toggle('open');closeOthers(allWrap)};
   if(dataBtn)dataBtn.onclick=e=>{e.stopPropagation();dataWrap?.classList.toggle('open');closeOthers(dataWrap)};
-  [kpiWrap,ottWrap,lockWrap,dataWrap,bdWrap,salesWrap,loadWrap].forEach(w=>w?.addEventListener('mouseleave',()=>w.classList.remove('open')));
+  [kpiWrap,ottWrap,lockWrap,dataWrap,bdWrap,salesWrap,loadWrap,mineWrap,allWrap].forEach(w=>w?.addEventListener('mouseleave',()=>w.classList.remove('open')));
   document.addEventListener('click',e=>{
-    [kpiWrap,ottWrap,lockWrap,dataWrap,bdWrap,salesWrap,loadWrap].forEach(w=>{if(w&&!w.contains(e.target))w.classList.remove('open')});
+    [kpiWrap,ottWrap,lockWrap,dataWrap,bdWrap,salesWrap,loadWrap,mineWrap,allWrap].forEach(w=>{if(w&&!w.contains(e.target))w.classList.remove('open')});
     closeOpenFilterPickers(e)
   });
   bindKpiMultiFilters();
@@ -11454,7 +11558,7 @@ async function loadData(){
     }
   }
   state.v111EventLoads=v111EventLoads;state.v106EventPrograms=v106EventPrograms;state.v106LockContext=v106LockContext;
-  state.deliveryLoadFilters=null;state.dyeingLoadFilters=null;state.v124Issued=null;
+  state.deliveryLoadFilters=null;state.dyeingLoadFilters=null;
   state.salesFilters={};state.salesOrderPage=0;
   const latest=decoded.map(r=>r.uploaded_at).filter(Boolean).sort().at(-1)||main?.uploaded_at||null;
   merged.uploadedAt=latest;state.data=merged;
