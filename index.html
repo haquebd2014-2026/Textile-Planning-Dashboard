@@ -3938,7 +3938,7 @@ body.dark-mode .v125-assign-user:has(input:checked){background:#24463a}
     </div>
   </div>
   <div class="lock-menu-wrap hidden" id="assignedTaskWrap"><button class="lock-menu-toggle" id="assignedTaskBtn" type="button">Assigned Task <span class="lock-menu-arrow">⌄</span></button><div class="lock-submenu"><button data-tab="pending_jobs">Pending list</button><button data-tab="assigned_done">Done list</button><button data-tab="assigned_bypass">By Pass</button></div></div>
-  <div class="lock-menu-wrap hidden" id="allAssignedTaskWrap"><button class="lock-menu-toggle" id="allAssignedTaskBtn" type="button">All Assigned Task <span class="lock-menu-arrow">⌄</span></button><div class="lock-submenu"><button data-tab="all_tasks_pending">Pending list</button><button data-tab="all_tasks_done">Done list</button><button data-tab="task_dashboard">Task Dashboard</button></div></div>
+  <div class="lock-menu-wrap hidden" id="allAssignedTaskWrap"><button class="lock-menu-toggle" id="allAssignedTaskBtn" type="button">All Assigned Task <span class="lock-menu-arrow">⌄</span></button><div class="lock-submenu"><button data-tab="all_tasks_pending">Pending list</button><button data-tab="all_tasks_done">Done list</button><button data-tab="all_tasks_bypass">By Pass</button><button data-tab="task_dashboard">Task Dashboard</button></div></div>
   <div class="lock-menu-wrap hidden" id="salesMenuWrap"><button class="lock-menu-toggle" id="salesMenuBtn" type="button">Sales Update <span class="lock-menu-arrow">⌄</span></button><div class="lock-submenu"><button data-tab="sales_dashboard">Sales Dashboard</button><button data-tab="sales_orders">Order Wise Status</button></div></div>
   <div class="lock-menu-wrap hidden" id="loadMenuWrap"><button class="lock-menu-toggle" id="loadMenuBtn" type="button">Load <span class="lock-menu-arrow">⌄</span></button><div class="lock-submenu"><button data-tab="load_delivery">Delivery</button><button data-tab="load_dyeing">Dyeing</button></div></div>
   <div class="data-menu-wrap" id="dataMenuWrap" data-days-menu-key="data">
@@ -4146,7 +4146,7 @@ const LOAD_MENU_ITEMS=[
 ];
 const LOAD_TABS=LOAD_MENU_ITEMS.map(([key])=>key);
 const V125_MINE_TABS=['pending_jobs','assigned_done','assigned_bypass'];
-const V125_ALL_TABS=['all_tasks_pending','all_tasks_done','task_dashboard'];
+const V125_ALL_TABS=['all_tasks_pending','all_tasks_done','all_tasks_bypass','task_dashboard'];
 const V125_TASK_TABS=[...V125_MINE_TABS,...V125_ALL_TABS];
 const MENU_DEFS=[
   {key:'overview',label:'Overview'},
@@ -6436,7 +6436,7 @@ function effectivePermissions(){
     ...Object.fromEntries(MENU_DEFS.map(m=>[m.key,true])),
     ...Object.fromEntries(DATA_UPLOAD_PERMISSION_KEYS.map(k=>[k,true])),
     ...Object.fromEntries(CONVERTER_PERMISSION_KEYS.map(k=>[k,true])),
-    data:true,users:true
+    data:true,users:true,assign_tasks:state.profile?.permissions?.assign_tasks===true
   };
   const saved=state.profile?.permissions||{},merged={...DEFAULT_PERMISSIONS,...saved,users:false};
   if(!Object.prototype.hasOwnProperty.call(saved,'lock_board')&&Object.prototype.hasOwnProperty.call(saved,'lock_details'))merged.lock_board=saved.lock_details===true;
@@ -6446,7 +6446,44 @@ function effectivePermissions(){
 
 
 function v126ActiveProfile(){return !!state.profile?.id&&state.profile.active===true}
-function v126CanAssign(){return v126ActiveProfile()&&canAccess('lock_event')&&effectivePermissions().assign_tasks===true}
+// V127: Never infer assignment authority from role or cached profile permissions.
+function v126CanAssign(){return v126ActiveProfile()&&canAccess('lock_event')&&state.v127AssignPermission?.profile===state.profile&&state.v127AssignPermission?.allowed===true}
+function v127RefreshAssignmentCells(){
+ if(state.tab!=='lock_event')return;
+ $$('[data-v124-cell]').forEach(cell=>{
+  const i=Number(cell.dataset.v124Cell),row=state.lpdPopupRows?.[i];
+  if(row)cell.outerHTML=v124AssignCell(row,i);
+ });
+ v124BindAssignments();
+}
+async function v127CheckAssignmentPermission(){
+ const profile=state.profile;
+ if(state.tab!=='lock_event'||!v126ActiveProfile()||!canAccess('lock_event'))return false;
+ // Reuse any already-running check for the same signed-in profile.
+ if(state.v127AssignCheck?.profile===profile)return state.v127AssignCheck.promise;
+ const request={profile,promise:null};
+ state.v127AssignCheck=request;
+ request.promise=(async()=>{
+  let allowed=false;
+  try{allowed=(await v124RPC('v127_my_assignment_permission'))===true}catch(e){console.warn('Assignment permission check failed',e.message)}
+  if(state.profile!==profile||state.v127AssignCheck!==request)return false;
+  const before=v126CanAssign();
+  state.v127AssignPermission={profile,allowed};
+  if(before!==v126CanAssign())v127RefreshAssignmentCells();
+  if(!allowed&&v124ModalCurrent(state.v127AssignPicker))v124CloseModal();
+  return state.tab==='lock_event'&&v126CanAssign();
+ })();
+ try{return await request.promise}finally{if(state.v127AssignCheck===request)state.v127AssignCheck=null}
+}
+function v127BeginPermissionWatch(){
+ if(!state.v127AssignWatch){
+  const check=()=>{if(document.visibilityState!=='hidden'&&state.tab==='lock_event')void v127CheckAssignmentPermission()};
+  state.v127AssignWatch=setInterval(check,30000);
+  window.addEventListener('focus',check);
+  document.addEventListener('visibilitychange',check);
+ }
+ void v127CheckAssignmentPermission();
+}
 function canAccess(tab){
   if(tab==='users'||tab==='supabase_monitor')return state.profile?.role==='admin';
   const p=effectivePermissions();
@@ -6640,7 +6677,7 @@ function permissionCheckboxes(perms={},role='viewer'){
     </div>
     <div class="user-perm-items">${g.items.map(([key,label,desc])=>`<label class="permission-toggle-card">
       <span class="permission-toggle-copy"><b>${esc(label)}</b><span>${esc(desc)}</span></span>
-      <span class="user-switch"><input type="checkbox" class="perm-box" data-perm="${key}" data-group="${g.key}" ${admin||p[key]?'checked':''} ${admin?'disabled':''}><i></i></span>
+      <span class="user-switch"><input type="checkbox" class="perm-box" data-perm="${key}" data-group="${g.key}" ${(key==='assign_tasks'?p[key]===true:admin||p[key])?'checked':''} ${admin&&key!=='assign_tasks'?'disabled':''}><i></i></span>
     </label>`).join('')}</div>
   </section>`).join('')
 }
@@ -6719,7 +6756,7 @@ function renderUsers(){
               </div>
               <div class="user-global-access"><button class="btn" id="permSelectAll" type="button">Select All</button><button class="btn" id="permClearAll" type="button">Clear All</button></div>
             </div>
-            <div class="user-admin-notice" id="userAdminNotice"><b>Admin role:</b> all menus and system actions are automatically allowed. Individual switches are locked.</div>
+            <div class="user-admin-notice" id="userAdminNotice"><b>Admin role:</b> all other menus and system actions are automatically allowed. Assign User(s) is an independent, editable permission.</div>
             <div class="user-permission-groups" id="permissionGrid">${permissionCheckboxes(DEFAULT_PERMISSIONS,'viewer')}</div>
           </div>
         </div>
@@ -6766,7 +6803,7 @@ function bindPermissionControls(){
 }
 function updatePermissionSummary(){
   const total=allManagedPermissionKeys().length,checked=$$('.perm-box').filter(c=>c.checked).length;
-  if($('#userAccessCount'))$('#userAccessCount').textContent=$('#userRole')?.value==='admin'?'Full access':`${checked}/${total} access`;
+  if($('#userAccessCount'))$('#userAccessCount').textContent=$('#userRole')?.value==='admin'?'Admin access':`${checked}/${total} access`;
   USER_PERMISSION_GROUPS.forEach(g=>{
     const boxes=$$(`.perm-box[data-group="${g.key}"]`),n=boxes.filter(c=>c.checked).length,el=$('#permCount-'+g.key);
     if(el)el.textContent=`${n}/${boxes.length}`
@@ -6791,7 +6828,7 @@ function updateUserStats(){
 
 function syncUserRoleForm(){
   const role=$('#userRole').value,admin=role==='admin';
-  $$('.perm-box').forEach(c=>{c.disabled=admin;if(admin)c.checked=true});
+  $$('.perm-box').forEach(c=>{const locked=admin&&c.dataset.perm!=='assign_tasks';c.disabled=locked;if(locked)c.checked=true});
   $$('.perm-group-all,.perm-group-none,.user-preset,#permSelectAll,#permClearAll').forEach(b=>b.disabled=admin);
   $('#userAdminNotice')?.classList.toggle('show',admin);
   updatePermissionSummary()
@@ -6832,7 +6869,7 @@ function renderUsersTable(){
         <div class="user-card-meta">
           <span class="user-mini-badge ${u.role==='admin'?'admin':''}">${u.role==='admin'?'Admin':'Viewer'}</span>
           <span class="user-mini-badge ${u.active===false?'off':''}">${u.active===false?'Disabled':'Active'}</span>
-          <span class="user-mini-badge">${u.role==='admin'?'Full access':`${access} access`}</span>
+          <span class="user-mini-badge">${u.role==='admin'?'Admin access':`${access} access`}</span>
           ${self?'<span class="user-mini-badge self">You</span>':''}
         </div>
       </div>
@@ -8521,9 +8558,9 @@ function v125PickerSelection(users){
  return $$('#v125AssignList [data-v125-user-row]').flatMap(el=>{const box=el.querySelector('input'),u=map.get(box.value);return box.checked&&u?[{...u,note:el.querySelector('textarea').value.trim()}]:[]});
 }
 async function v124ChooseAssignmentUsers(row,trigger){
- if(!v126CanAssign())return;const d=v124Draft(row),key=v124KeyForRow(row);
+ if(!v126CanAssign()||!await v127CheckAssignmentPermission())return;const d=v124Draft(row),key=v124KeyForRow(row);
  const token=v124OpenModal('Assign To · '+row.BookingNo+' · '+row.Event,'<div class="note" role="status">Loading users…</div>',trigger);
- if(!token)return;token.modal.classList.add('v125-wide-modal');
+ if(!token)return;state.v127AssignPicker=token;token.modal.classList.add('v125-wide-modal');
  try{const result=await v124RPC('v124_job_users',{p_purpose:'assign'});if(!v124ModalCurrent(token))return;
  const users=Array.isArray(result)?result:[];
  $('#v124ModalBody').innerHTML=v125AssignmentPickerHTML(users,d)+`<div class="v124-modal-actions"><span class="note" id="v124PickerError" role="status"></span><button class="btn" id="v124UserCancel" type="button">Cancel</button><button class="btn primary" id="v124UserApply" type="button">Apply</button></div>`;
@@ -8533,7 +8570,7 @@ async function v124ChooseAssignmentUsers(row,trigger){
  $('#v125PickAll').onclick=()=>{rows().forEach(el=>{if(!el.hidden)el.querySelector('input').checked=true});sync()};
  $('#v125PickNone').onclick=()=>{rows().forEach(el=>{el.querySelector('input').checked=false});sync()};
  $('#v124UserCancel').onclick=v124CloseModal;
- $('#v124UserApply').onclick=()=>{if($('#v124UserApply').disabled)return;const picks=v125PickerSelection(users);if(JSON.stringify(picks)!==JSON.stringify(d.users)||!d.request)d.request=crypto.randomUUID();d.users=picks;d.msg='';v124CloseModal();v124SyncCells(key)};
+ $('#v124UserApply').onclick=()=>{if(!v126CanAssign()||$('#v124UserApply').disabled)return;const picks=v125PickerSelection(users);if(JSON.stringify(picks)!==JSON.stringify(d.users)||!d.request)d.request=crypto.randomUUID();d.users=picks;d.msg='';v124CloseModal();v124SyncCells(key)};
  sync();
  }catch(e){if(v124ModalCurrent(token))$('#v124ModalBody').textContent=e.message}
 }
@@ -8550,7 +8587,7 @@ async function v125OpenHistory(row,trigger){
 async function v124SaveAssignment(row){
  const d=v124Draft(row),key=v124KeyForRow(row);if(!v126CanAssign()||!v124CanSave(d))return;
  d.busy=true;d.msg='Saving…';v124SyncCells(key);
- try{const result=await v124RPC('v125_assign_event',{p_snapshot:v124Snapshot(row),p_assignments:d.users.map(u=>({id:u.id,note:u.note})),p_request:d.request});
+ try{if(!await v127CheckAssignmentPermission()){d.msg='Assignment permission is not enabled.';return}const result=await v124RPC('v125_assign_event',{p_snapshot:v124Snapshot(row),p_assignments:d.users.map(u=>({id:u.id,note:u.note})),p_request:d.request});
  d.msg=`Saved: ${(Number(result?.added)||0)+(Number(result?.already_saved)||0)} task(s)`;d.users=[];d.request=null;
  }catch(e){d.msg=e.message}finally{d.busy=false;if(state.tab==='lock_event')v124SyncCells(key)}
 }
@@ -8579,7 +8616,7 @@ function v124PendingCells(row,i,bypassMode=false){
  const cls=action==='Working'?'working':action==='By Pass'?'bypass':'pending';
  return `<td class="v124-pending-note"><span class="v125-task-note">${esc(notes)}</span><small><b>Assigned to:</b> ${esc(job.assignee_name||'—')}</small><small><b>Assigned by:</b> ${esc(job.assigned_by_name||'—')}</small><small><b>Assigned date &amp; time:</b> ${esc(v125DateTime(job.created_at))}</small></td><td class="v124-pending-action">${v125CanAct(job)?`<button type="button" class="v124-action-btn ${cls}" data-v124-action="${i}">${esc(action)} ▾</button>`:v125StatusBadge(action)}${!bypassMode&&job.action_note?`<small title="${esc(job.action_note)}">${esc(job.action_note)}</small>`:''}${action==='Done'?`<small>Done: ${esc(v125DateTime(job.updated_at))}</small>`:''}</td>${bypassMode?v126BypassCells(job):''}`
 }
-function v125TaskMode(tab=state.tab){const all=V125_ALL_TABS.includes(tab),done=tab==='assigned_done'||tab==='all_tasks_done',bypass=tab==='assigned_bypass';return {all,done,bypass,list:done?'done':bypass?'bypass':'pending'}}
+function v125TaskMode(tab=state.tab){const all=V125_ALL_TABS.includes(tab),done=tab==='assigned_done'||tab==='all_tasks_done',bypass=tab==='assigned_bypass'||tab==='all_tasks_bypass';return {all,done,bypass,list:done?'done':bypass?'bypass':'pending'}}
 function v125TaskFilters(tab){state.v125TaskFilters=state.v125TaskFilters||{};return state.v125TaskFilters[tab]||(state.v125TaskFilters[tab]={search:'',status:'',user:'',page:0})}
 function v124PendingFiltered(jobs,f){
  const q=String(f.search||'').trim().toLowerCase();
@@ -8600,7 +8637,7 @@ async function renderPendingJobs(){
  metricCardSet([]);const tab=state.tab;if(!V125_TASK_TABS.includes(tab)||tab==='task_dashboard'||!canAccess(tab))return;
  const {all,done,bypass,list}=v125TaskMode(tab),f=v125TaskFilters(tab),req=state.v124PendingRequest=(state.v124PendingRequest||0)+1,owner=state.profile?.id;
  const title=(all?'All Assigned Task':'Assigned Task')+' — '+(done?'Done list':bypass?'By Pass':'Pending list');
- $('#content').innerHTML=`<div class="lock-detail-page lock-event-only"><div class="lock-detail-filter"><div class="lock-detail-head"><div><h2>${title}</h2><div class="meta" id="v124PendingCaption">${all?'All users':'Your tasks'} · Bangladesh time</div></div><div class="lock-detail-actions"><button class="btn" id="v124PendingRefresh">Refresh tasks</button></div></div><div class="v124-pending-filters"><label>Search<input id="v124PendingSearch" type="search" value="${esc(f.search)}" placeholder="Booking, user, note…"></label>${!done&&!bypass?`<label>Action status<select id="v124PendingStatus"><option value="">All open statuses</option>${V124_STATUSES.filter(s=>s!=='Done'&&(all||s!=='By Pass')).map(s=>`<option ${f.status===s?'selected':''}>${esc(s)}</option>`).join('')}</select></label>`:''}${all?'<label>Assigned to<select id="v125TaskUser"><option value="">All users</option></select></label>':''}<div><button class="btn" id="v124PendingPrev" disabled>Previous</button> <button class="btn" id="v124PendingNext" disabled>Next</button></div></div></div><div id="v124PendingBody" role="status"><div class="note">Loading assigned tasks…</div></div>${lpdReasonPopupHTML()}${pmcUrgentPopupHTML()}${v115NrfdPopupHTML()}${lpdMeetingZoomHTML()}${v124JobModalHTML()}</div>`;
+ $('#content').innerHTML=`<div class="lock-detail-page lock-event-only"><div class="lock-detail-filter"><div class="lock-detail-head"><div><h2>${title}</h2><div class="meta" id="v124PendingCaption">${all?'All users':'Your tasks'} · Bangladesh time</div></div><div class="lock-detail-actions"><button class="btn" id="v124PendingRefresh">Refresh tasks</button></div></div><div class="v124-pending-filters"><label>Search<input id="v124PendingSearch" type="search" value="${esc(f.search)}" placeholder="Booking, user, note…"></label>${!done&&!bypass?`<label>Action status<select id="v124PendingStatus"><option value="">All open statuses</option>${V124_STATUSES.filter(s=>s==='Pending'||s==='Working').map(s=>`<option ${f.status===s?'selected':''}>${esc(s)}</option>`).join('')}</select></label>`:''}${all?'<label>Assigned to<select id="v125TaskUser"><option value="">All users</option></select></label>':''}<div><button class="btn" id="v124PendingPrev" disabled>Previous</button> <button class="btn" id="v124PendingNext" disabled>Next</button></div></div></div><div id="v124PendingBody" role="status"><div class="note">Loading assigned tasks…</div></div>${lpdReasonPopupHTML()}${pmcUrgentPopupHTML()}${v115NrfdPopupHTML()}${lpdMeetingZoomHTML()}${v124JobModalHTML()}</div>`;
  $('#v124PendingRefresh').onclick=renderPendingJobs;
  let jobs=[];const draw=()=>v125DrawTasks(tab,jobs);
  $('#v124PendingSearch').oninput=e=>{f.search=e.target.value;f.page=0;draw()};
@@ -8661,6 +8698,8 @@ async function v124OpenAction(row,trigger){
 }
 
 function renderLockPlanEventDetail(){
+  // Render history only until the current database permission is confirmed.
+  state.v127AssignPermission=null;
   metricCardSet([]);lpdEnsureFilters();
   const all=lpdEvents();
   $('#content').innerHTML=`<div class="lock-detail-page lock-event-only">${lpdFilterPanel('event')}<div id="lpdBody"></div>${lpdReasonPopupHTML()}${pmcUrgentPopupHTML()}${v115NrfdPopupHTML()}${lpdMeetingZoomHTML()}${v124JobModalHTML()}</div>`;lpdBindFilters('event');
@@ -8668,7 +8707,7 @@ function renderLockPlanEventDetail(){
   if(!all.length){body.innerHTML='<div class="alert">No Lock Plan Details data uploaded yet. Go to Data Management → Lock Plan Details Data Upload and upload <b>Lock Plan Details.xlsx</b>.</div>';return}
   const rows=lpdFilteredRows('event');
   body.innerHTML=`<div class="panel lock-detail-table lock-event-direct"><div id="v124AssignHint" class="note" role="status"></div>${lpdDetailTable(rows)}</div>`;
-  bindLpdReasonPopups();bindPmcUrgentPopups();bindV115NrfdPopups();bindLpdMeetingSelection();v124BindAssignments()
+  bindLpdReasonPopups();bindPmcUrgentPopups();bindV115NrfdPopups();bindLpdMeetingSelection();v124BindAssignments();v127BeginPermissionWatch()
 }
 function exportLockPlanDetailsCSV(mode=(state.tab==='lock_event'?'event':'board')){
   const rows=lpdFilteredRows(mode);if(!rows.length)return;
@@ -10904,7 +10943,7 @@ function render(){
   const fns={
     overview:renderOverview,dyeing:renderDyeing,knitting:renderKnitting,finishing:renderFinishing,delivery:renderDelivery,yarn:renderYarnDyeing,chemical:renderChemicalLab,etl:renderETL,
     ott_yarn:()=>renderOTTDept('ott_yarn'),ott_knitting:()=>renderOTTDept('ott_knitting'),ott_dyeing:()=>renderOTTDept('ott_dyeing'),ott_delivery:()=>renderOTTDept('ott_delivery'),ott_lock:()=>renderOTTDept('ott_lock'),ott_booking:renderOTTBooking,ott_overall:renderOTTOverall,
-    lock_board:renderLockPlanDetailsBoard,lock_event:renderLockPlanEventDetail,pending_jobs:renderPendingJobs,assigned_done:renderPendingJobs,assigned_bypass:renderPendingJobs,all_tasks_pending:renderPendingJobs,all_tasks_done:renderPendingJobs,task_dashboard:v125RenderTaskDashboard,daily_summary:renderDailySummary,sales_dashboard:renderSalesUpdate,sales_orders:renderSalesUpdate,load_delivery:renderDeliveryLoad,load_dyeing:renderDyeingLoad,
+    lock_board:renderLockPlanDetailsBoard,lock_event:renderLockPlanEventDetail,pending_jobs:renderPendingJobs,assigned_done:renderPendingJobs,assigned_bypass:renderPendingJobs,all_tasks_pending:renderPendingJobs,all_tasks_done:renderPendingJobs,all_tasks_bypass:renderPendingJobs,task_dashboard:v125RenderTaskDashboard,daily_summary:renderDailySummary,sales_dashboard:renderSalesUpdate,sales_orders:renderSalesUpdate,load_delivery:renderDeliveryLoad,load_dyeing:renderDyeingLoad,
     data:renderData,days_setup:renderDaysSetup,target_setup:renderTargetSetup,converter:renderConverterStudio,order_closure:renderOrderClosure,breakdown_finishing:renderBreakdownFinishing,breakdown_dyeing:renderDyeingBreakdown,supabase_monitor:renderSupabaseMonitor,users:renderUsers
   };
   if(isKpi)renderKpiToolbarHeading(state.tab);else renderKpiToolbarHeading(null);
